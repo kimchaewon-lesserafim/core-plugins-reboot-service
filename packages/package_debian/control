@@ -1,9 +1,9 @@
-Source: my-new-component
+Source: reboot-service
 Section: devel
 Priority: optional
 Maintainer: SoftAtHome <support.opensource@softathome.com>
 
-Package: my-new-component
+Package: reboot-service
 Architecture: amd64
 Depends: ${shlibs:Depends}
 Description: C based data containers

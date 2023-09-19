@@ -2,7 +2,7 @@ include ../makefile.inc
 
 # build destination directories
 OUTPUTDIR = ../output/$(MACHINE)
-OBJDIR = $(OUTPUTDIR)/object
+OBJDIR = $(OUTPUTDIR)
 
 # TARGETS
 TARGET_SO = $(OBJDIR)/$(COMPONENT).so
@@ -25,6 +25,7 @@ CFLAGS += -Werror -Wall -Wextra \
           -Wwrite-strings -Wredundant-decls \
           -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
+          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500 \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS))
 
 ifeq ($(CC_NAME),g++)

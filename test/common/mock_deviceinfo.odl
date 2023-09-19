@@ -1,0 +1,19 @@
+%define {
+      /**
+      * This object contains general device information.
+      * @version V1.0
+      */
+      %persistent object "${prefix_}DeviceInfo" {
+            /*
+             */
+            %persistent uint32 "${vendor_prefix}RebootCount";
+
+            /*
+             */
+            %persistent %read-only string "${vendor_prefix}LastRebootReason";
+      }
+}
+
+
+%populate {
+}

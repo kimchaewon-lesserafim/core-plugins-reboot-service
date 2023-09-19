@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -58,26 +60,53 @@
 **
 ****************************************************************************/
 
-#if !defined(__DM_PHONEBOOK_H__)
-#define __DM_PHONEBOOK_H__
+#include "reboot.h"
+#include <debug/sahtrace.h>
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+static amxd_dm_t* reboot_dm = NULL;
+static amxo_parser_t* reboot_parser = NULL;
+static amxb_bus_ctx_t* reboot_ctx = NULL;
 
-void _contact_added(const char* const sig_name,
-                    const amxc_var_t* const data,
-                    void* const priv);
-
-void _contact_type_changed(const char* const sig_name,
-                           const amxc_var_t* const data,
-                           void* const priv);
-
-int _phonebook_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-
-#ifdef __cplusplus
+amxd_dm_t* reboot_get_dm(void) {
+    return reboot_dm;
 }
-#endif
 
-#endif // __DM_PHONEBOOK_H__
+amxo_parser_t* reboot_get_parser(void) {
+    return reboot_parser;
+}
+
+amxb_bus_ctx_t* reboot_get_ctx(void) {
+    return reboot_ctx;
+}
+
+const char* reboot_get_vendor_prefix(void) {
+    amxc_var_t* setting = amxo_parser_get_config(reboot_get_parser(), "prefix_");
+    const char* prefix = amxc_var_constcast(cstring_t, setting);
+    return (prefix != NULL) ? prefix : "";
+}
+
+int _reboot_main(int reason,
+                 amxd_dm_t* dm,
+                 amxo_parser_t* parser) {
+
+    switch(reason) {
+    case 0:     // START
+        SAH_TRACEZ_INFO(ME, "**************************************");
+        SAH_TRACEZ_INFO(ME, "*        reboot service started      *");
+        SAH_TRACEZ_INFO(ME, "**************************************");
+        reboot_dm = dm;
+        reboot_parser = parser;
+        reboot_ctx = amxb_be_who_has("Reboot.");
+        break;
+    case 1:     // STOP
+        reboot_dm = NULL;
+        reboot_parser = NULL;
+        reboot_ctx = NULL;
+        SAH_TRACEZ_INFO(ME, "**************************************");
+        SAH_TRACEZ_INFO(ME, "*        reboot service stopped      *");
+        SAH_TRACEZ_INFO(ME, "**************************************");
+        break;
+    }
+
+    return 0;
+}

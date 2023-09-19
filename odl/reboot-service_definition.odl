@@ -1,0 +1,80 @@
+%define {
+    %persistent object Reboot {
+        /**
+         * Reboots the system
+         * @param Reason The reason why we are rebooting the system
+         * @param Process Name of the process initiating the reboot
+         * @param Custom Custom message which will be appended to the reason
+         * @version V1.0
+         */
+        void reboot(string Reason, string Process, string Custom);
+
+        /**
+         * Reset the user settings for the HGW
+         * @param Reason The reason why we are rebooting the system
+         * @param Process Name of the process initiating the reset
+         * @param Custom Custom message which will be appended to the reason
+         * @version V1.0
+         */
+        void reset(string Reason, string Process, string Custom);
+
+        /**
+         * Turn off the HGW
+         * @param Reason The reason why the HGW is powered down
+         * @param Process Name of the process initiating the power down
+         * @param Custom Custom message which will be appended to the reason
+         * @version V1.0
+         */
+        void shutdown(string Reason, string Process, string Custom);
+
+        /**
+         * Flush reboot list and all counters
+         * @version V9.0
+         */
+        void flush();
+
+        /**
+         * Maximum number of Reboot instances kept
+         * If a new Reboot instance is created while the maximum amount is already reached,
+         * the oldest entry will be removed.
+         * @version V1.0
+         */
+        %persistent %read-only uint32 MaximumNumberOfReboots = 10;
+
+        /**
+         * This counter keeps track of how many times the box has booted
+         * @version V1.0
+         */
+        %persistent %read-only uint32 BootCounter;
+
+        /**
+         * This counter keeps track how many times the box was rebooted by the watchdog
+         * @version V1.0
+         */
+        %persistent %read-only uint32 WatchdogRebootCounter;
+
+        /**
+         * This object contains a list of the reboot and shutdown reasons with their timestamp
+         * @version V1.0
+         */
+        %persistent %read-only object Reboot[] {
+            counted with NumberOfReboots;
+            on action add-inst call add_ordered_instance;
+
+            /**
+             * Boot date
+             * @version V1.0
+             */
+            %persistent %read-only datetime BootDate;
+
+            /**
+             * Boot reason
+             * @version V1.0
+             */
+            %persistent %read-only string BootReason;
+        }
+    }
+}
+
+%populate {
+}

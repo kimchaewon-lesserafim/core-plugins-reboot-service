@@ -1,0 +1,212 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <signal.h>
+#include <string.h>
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+
+#include <amxd/amxd_types.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+#include <amxb/amxb_register.h>
+#include <amxo/amxo.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+#include <amxut/amxut_dm.h>
+
+#include "test_rpcs.h"
+#include "reboot.h"
+#include "reboot_rpc_calls.h"
+
+#include "../common/mock.h"
+#include "../common/common_functions.h"
+
+static const char* odl_config = "../common/mock.odl";
+static const char* odl_nm = "../common/mock_deviceinfo.odl";
+static const char* odl_defs = "../../odl/reboot-service_definition.odl";
+
+int test_setup(UNUSED void** state) {
+    amxut_bus_setup(state);
+    resolver_add_all_functions(amxut_bus_parser());
+    amxut_dm_load_odl(odl_config);
+    amxut_dm_load_odl(odl_defs);
+    amxut_dm_load_odl(odl_nm);
+    assert_int_equal(_reboot_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
+
+    amxut_bus_handle_events();
+
+    return 0;
+}
+
+int test_teardown(UNUSED void** state) {
+    _reboot_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser());
+    amxut_bus_teardown(state);
+    amxo_resolver_import_close_all();
+    amxut_bus_handle_events();
+
+    return 0;
+}
+
+#if 0 // used for debuging
+static void dump(const char* path) {
+    amxd_object_t* intf_obj = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), path);
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "_get", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&args);
+    amxc_var_dump(&ret, STDOUT_FILENO);
+    amxc_var_clean(&ret);
+}
+#endif
+
+static inline
+amxc_llist_it_t* amxd_object_last_instance(const amxd_object_t* const object) {
+    return object == NULL ? NULL : amxc_llist_get_last(&object->instances);
+}
+
+static uint32_t get_reboot_last_index(void) {
+    amxd_object_t* obj_template = NULL;
+    amxd_object_t* obj = NULL;
+
+    obj_template = amxd_dm_findf(amxut_bus_dm(), "Reboot.Reboot");
+    assert_non_null(obj_template);
+
+    obj = amxc_container_of(amxd_object_last_instance(obj_template), amxd_object_t, it);
+    assert_non_null(obj);
+    return amxd_object_get_index(obj);
+}
+
+static uint32_t get_reboot_count(void) {
+    amxd_object_t* obj_template = NULL;
+
+    obj_template = amxd_dm_findf(amxut_bus_dm(), "Reboot.Reboot");
+    assert_non_null(obj_template);
+
+    return amxd_object_get_instance_count(obj_template);
+}
+
+void test_call_reboot_rpc(UNUSED void** state) {
+    amxd_object_t* intf_obj = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+    uint32_t max_count = 0;
+    uint32_t boot_count = 0;
+    uint32_t wd_count = 0;
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+    max_count = amxd_object_get_value(uint32_t, intf_obj, "MaximumNumberOfReboots", NULL);
+
+    // this test permit to test the insert, the history limit, auto remove of the oldest element and finally flush all
+    for(int i = 0; i < 12; i++) {
+        amxc_var_init(&ret);
+        amxc_var_init(&args);
+
+        amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, &args, "Reason", "watchdog");
+        amxc_var_add_key(cstring_t, &args, "Process", "myprocess");
+        amxc_var_add_key(cstring_t, &args, "Custom", "my custom message");
+
+        assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+
+        amxc_var_clean(&args);
+        amxc_var_clean(&ret);
+        amxut_bus_handle_events();
+    }
+
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogRebootCounter", NULL);
+
+    assert_int_equal(get_reboot_last_index(), 12);
+    assert_int_equal(get_reboot_count(), max_count);
+    assert_int_equal(boot_count, 12);
+    assert_int_equal(wd_count, 12);
+
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "flush", &args, &ret), amxd_status_ok);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxut_bus_handle_events();
+
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogRebootCounter", NULL);
+
+    assert_int_equal(get_reboot_count(), 0);
+    assert_int_equal(boot_count, 0);
+    assert_int_equal(wd_count, 0);
+}

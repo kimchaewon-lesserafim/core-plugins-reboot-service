@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,28 +59,26 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
 
-#if !defined(__PHONEBOOK_H__)
-#define __PHONEBOOK_H__
+#include "reboot.h"
+#include "reboot_rpc_calls.h"
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+#include "../common/mock.h"
+#include "../common/common_functions.h"
 
-#include <stdint.h>
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxo/amxo.h>
-
-amxd_dm_t * PRIVATE phonebook_get_dm(void);
-
-#ifdef __cplusplus
+void resolver_add_all_functions(UNUSED amxo_parser_t* parser) {
+    assert_int_equal(amxo_resolver_ftab_add(parser, "reboot",
+                                            AMXO_FUNC(_reboot)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "flush",
+                                            AMXO_FUNC(_flush)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "reset",
+                                            AMXO_FUNC(_reset)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "shutdown",
+                                            AMXO_FUNC(_shutdown)), 0);
 }
-#endif
 
-#endif // __PHONEBOOK_H__
