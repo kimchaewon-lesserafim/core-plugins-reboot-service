@@ -1,3 +1,9 @@
+reboot-service (0.1.1) unstable; urgency=medium
+
+  * - [reboot-service] plugin failed to start
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 25 Sep 2023 10:02:32 +0000
+
 reboot-service (0.1.0) unstable; urgency=medium
 
   * - [Reboot]Port on prpl of nmc reboot
