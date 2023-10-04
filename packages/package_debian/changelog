@@ -1,3 +1,9 @@
+reboot-service (0.1.2) unstable; urgency=medium
+
+  * Make component available on gitlab.softathome.com
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 04 Oct 2023 16:21:44 +0000
+
 reboot-service (0.1.1) unstable; urgency=medium
 
   * - [reboot-service] plugin failed to start
