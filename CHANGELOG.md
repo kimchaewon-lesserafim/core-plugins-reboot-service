@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.3 - 2023-10-17(11:45:19 +0000)
+
+### Fixes
+
+- - [Reboot]Reboot api don't work as expected
+
 ## Release v0.1.2 - 2023-10-04(16:21:43 +0000)
 
 ### Other
