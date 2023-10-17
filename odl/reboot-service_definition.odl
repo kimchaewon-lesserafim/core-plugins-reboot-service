@@ -59,7 +59,6 @@
          */
         %persistent %read-only object Reboot[] {
             counted with NumberOfReboots;
-            on action add-inst call add_ordered_instance;
 
             /**
              * Boot date

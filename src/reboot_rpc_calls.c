@@ -91,9 +91,8 @@ static reason_entry_t reason_tab[] = {
 };
 static size_t reason_tab_sz = sizeof(reason_tab) / sizeof(reason_tab[0]);
 
-static amxd_status_t reboot_get_reason_value(amxc_string_t* value, const cstring_t reasonID,
-                                             const cstring_t process, const cstring_t custom) {
-    amxd_status_t ret_status = amxd_status_unknown_error;
+static void reboot_get_reason_value(amxc_string_t* value, const cstring_t reasonID,
+                                    const cstring_t process, const cstring_t custom) {
     const char* default_reason = "unknown";
     amxc_string_t template;
     size_t i = 0;
@@ -121,10 +120,10 @@ static amxd_status_t reboot_get_reason_value(amxc_string_t* value, const cstring
 
     amxc_string_clean(&template);
 
-    return ret_status;
+    return;
 }
 
-static amxd_status_t reboot_add_instance(const cstring_t reason) {
+static amxd_status_t reboot_add_instance(amxd_object_t* object, const cstring_t reason) {
     amxd_status_t retval = amxd_status_unknown_error;
     amxc_ts_t ts;
     amxd_trans_t trans;
@@ -136,7 +135,7 @@ static amxd_status_t reboot_add_instance(const cstring_t reason) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "Reboot.Reboot.");
+    amxd_trans_select_object(&trans, object);
     amxd_trans_add_inst(&trans, 0, NULL);
     amxd_trans_set_value(amxc_ts_t, &trans, "BootDate", &ts);
     amxd_trans_set_value(cstring_t, &trans, "BootReason", reason);
@@ -179,10 +178,7 @@ amxd_status_t _reboot(amxd_object_t* object, UNUSED amxd_function_t* func, amxc_
     when_failed(ret_status, exit);
 
     amxc_string_init(&reason_value, 0);
-    ret_status = reboot_get_reason_value(&reason_value, reasonId, process, custom);
-    if(amxd_status_ok != ret_status) {
-        SAH_TRACEZ_WARNING(ME, "Failed to make the reboot reason");
-    }
+    reboot_get_reason_value(&reason_value, reasonId, process, custom);
 
     obj_template = amxd_object_get_child(object, "Reboot");
     if(max_count == amxd_object_get_instance_count(obj_template)) {
@@ -198,7 +194,7 @@ amxd_status_t _reboot(amxd_object_t* object, UNUSED amxd_function_t* func, amxc_
         }
         amxd_trans_clean(&trans);
     }
-    ret_status = reboot_add_instance(amxc_string_get(&reason_value, 0));
+    ret_status = reboot_add_instance(obj_template, amxc_string_get(&reason_value, 0));
     amxc_string_clean(&reason_value);
 
 exit:
