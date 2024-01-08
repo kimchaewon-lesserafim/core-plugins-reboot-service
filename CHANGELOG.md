@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.4 - 2024-01-08(08:25:50 +0000)
+
+### Fixes
+
+- - Reboot plugin is not reboot persistent
+
 ## Release v0.1.3 - 2023-10-17(11:45:19 +0000)
 
 ### Fixes
