@@ -1,5 +1,35 @@
 %config {
     name = "reboot-service";
+    storage-type = "odl";
+    storage-path = "${rw_data_path}/${name}";
+
+    import-dirs = [
+        ".",
+        "${prefix}${plugin-dir}/${name}",
+        "${prefix}${plugin-dir}/modules",
+        "${prefix}/usr/lib/amx/${name}",
+        "${prefix}/usr/local/lib/amx/modules"
+    ];
+
+    // persistent storage location
+    import-dbg = false;
+    odl = {
+        load-dm-events = true,
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
+    };
+
+    sahtrace = {
+        type = "syslog",
+        level = "${default_log_level}"
+    };
+trace-zones = {
+        "reboot" = "${default_trace_zone_level}"
+    };
     // main files
     definition_file = "${name}_definition.odl";
 }
