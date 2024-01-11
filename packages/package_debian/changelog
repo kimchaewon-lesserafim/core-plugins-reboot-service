@@ -1,3 +1,9 @@
+reboot-service (0.1.5) unstable; urgency=medium
+
+  * - [Reboot Service][amx][PRPL] Reboot plugin is not reboot persistent
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 11 Jan 2024 11:11:43 +0000
+
 reboot-service (0.1.4) unstable; urgency=medium
 
   * - Reboot plugin is not reboot persistent

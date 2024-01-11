@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.5 - 2024-01-11(11:11:42 +0000)
+
+### Other
+
+- - [Reboot Service][amx][PRPL] Reboot plugin is not reboot persistent
+
 ## Release v0.1.4 - 2024-01-08(08:25:50 +0000)
 
 ### Fixes
