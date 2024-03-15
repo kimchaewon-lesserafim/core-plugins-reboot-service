@@ -1,3 +1,9 @@
+reboot-service (0.1.6) unstable; urgency=medium
+
+  * [Safran_PRPL][Reboot plugin] Unable to detect the boot reason automatically and the BootCounter is not incrementing
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 15 Mar 2024 14:10:56 +0000
+
 reboot-service (0.1.5) unstable; urgency=medium
 
   * - [Reboot Service][amx][PRPL] Reboot plugin is not reboot persistent
