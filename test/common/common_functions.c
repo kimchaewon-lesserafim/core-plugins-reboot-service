@@ -80,5 +80,7 @@ void resolver_add_all_functions(UNUSED amxo_parser_t* parser) {
                                             AMXO_FUNC(_reset)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "shutdown",
                                             AMXO_FUNC(_shutdown)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "app_start",
+                                            AMXO_FUNC(_app_start)), 0);
 }
 

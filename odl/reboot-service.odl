@@ -26,11 +26,13 @@
         type = "syslog",
         level = "${default_log_level}"
     };
-trace-zones = {
+
+    trace-zones = {
         "reboot" = "${default_trace_zone_level}"
     };
     // main files
     definition_file = "${name}_definition.odl";
+    rbt_reason_file = "/cfg/reboot_reason.json";
 }
 
 import "${name}.so" as "${name}";

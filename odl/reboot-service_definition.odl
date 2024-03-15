@@ -76,4 +76,5 @@
 }
 
 %populate {
+    on event "app:start" call app_start;
 }

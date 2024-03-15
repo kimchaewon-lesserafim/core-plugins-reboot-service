@@ -85,6 +85,8 @@ amxo_parser_t* reboot_get_parser(void);
 amxb_bus_ctx_t* reboot_get_ctx(void);
 const char* reboot_get_vendor_prefix(void);
 int _reboot_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+void _app_start(const char* const event_name, const amxc_var_t* const event_data,
+                void* const priv);
 
 #ifdef __cplusplus
 }

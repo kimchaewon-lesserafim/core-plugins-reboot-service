@@ -68,6 +68,7 @@ extern "C"
 {
 #endif
 
+amxd_status_t _reboot_init(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* ret);
 amxd_status_t _reboot(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* ret);
 amxd_status_t _reset(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* ret);
 amxd_status_t _shutdown(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* ret);

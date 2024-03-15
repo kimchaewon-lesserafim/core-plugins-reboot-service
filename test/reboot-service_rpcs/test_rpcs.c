@@ -179,6 +179,7 @@ void test_call_reboot_rpc(UNUSED void** state) {
         amxc_var_add_key(cstring_t, &args, "Custom", "my custom message");
 
         assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+        _app_start(NULL, NULL, NULL);
 
         amxc_var_clean(&args);
         amxc_var_clean(&ret);

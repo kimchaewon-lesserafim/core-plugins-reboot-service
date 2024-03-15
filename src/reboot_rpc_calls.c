@@ -76,129 +76,38 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
-typedef struct {
-    const char* id;
-    const char* value;
-} reason_entry_t;
+#include <fcntl.h>
+#include <errno.h>
+#include <amxc/amxc.h>
+#include <yajl/yajl_gen.h>
+#include <amxj/amxj_variant.h>
 
-static reason_entry_t reason_tab[] = {
-    {"unplanned", "Unplanned reboot - crash in \"%s\""},
-    {"watchdog", "H/W watchdog restart"},
-    {"overheated", "Overheated"},
-    {"planned", "Planned reboot - initiated by \"%s\""},
-    {"power", "Power lost"},
-    {"unknown", "Unknown"}
-};
-static size_t reason_tab_sz = sizeof(reason_tab) / sizeof(reason_tab[0]);
-
-static void reboot_get_reason_value(amxc_string_t* value, const cstring_t reasonID,
-                                    const cstring_t process, const cstring_t custom) {
-    const char* default_reason = "unknown";
-    amxc_string_t template;
-    size_t i = 0;
-
-    if(NULL == reasonID) {
-        reasonID = default_reason;
-    }
-
-    amxc_string_init(&template, 0);
-    for(i = 0; i < reason_tab_sz; i++) {
-        if(0 == strcmp(reason_tab[i].id, reasonID)) {
-            amxc_string_set(&template, reason_tab[i].value);
-            break;
-        }
-    }
-
-    if(-1 != amxc_string_search(&template, "%s", 0)) {
-        amxc_string_setf(value, amxc_string_get(&template, 0), (NULL == process) ? "" : process);
-    } else {
-        amxc_string_set(value, amxc_string_get(&template, 0));
-    }
-    if(NULL != custom) {
-        amxc_string_appendf(value, " - %s", custom);
-    }
-
-    amxc_string_clean(&template);
-
-    return;
-}
-
-static amxd_status_t reboot_add_instance(amxd_object_t* object, const cstring_t reason) {
-    amxd_status_t retval = amxd_status_unknown_error;
-    amxc_ts_t ts;
-    amxd_trans_t trans;
-
-    when_null(reason, exit);
-
-    amxc_ts_now(&ts);
-    amxc_ts_to_local(&ts);
-
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, NULL);
-    amxd_trans_set_value(amxc_ts_t, &trans, "BootDate", &ts);
-    amxd_trans_set_value(cstring_t, &trans, "BootReason", reason);
-    retval = amxd_trans_apply(&trans, reboot_get_dm());
-    amxd_trans_clean(&trans);
-exit:
-    return retval;
-}
-
-amxd_status_t _reboot(amxd_object_t* object, UNUSED amxd_function_t* func, amxc_var_t* args,
+amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func, amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
-    amxd_status_t ret_status = amxd_status_unknown_error;
+    amxd_status_t status = amxd_status_unknown_error;
+    const cstring_t filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+    variant_json_t* writer = NULL;
+    int fd = -1;
 
-    const cstring_t reasonId = GET_CHAR(args, "Reason");
-    const cstring_t process = GET_CHAR(args, "Process");
-    const cstring_t custom = GET_CHAR(args, "Custom");
-
-    uint32_t boot_count = 0;
-    uint32_t max_count = 0;
-    amxd_object_t* obj_template = NULL;
-    amxd_trans_t trans;
-    amxc_string_t reason_value;
-
-    boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
-    max_count = amxd_object_get_value(uint32_t, object, "MaximumNumberOfReboots", NULL);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_set_value(uint32_t, &trans, "BootCounter", boot_count + 1);
-
-    if((NULL != reasonId) &&
-       (0 == strcmp(reasonId, "watchdog"))) {
-        uint32_t watchdog_count = amxd_object_get_value(uint32_t, object, "WatchdogRebootCounter",
-                                                        NULL);
-        amxd_trans_set_value(uint32_t, &trans, "WatchdogRebootCounter", watchdog_count + 1);
+    if(amxj_writer_new(&writer, args) != 0) {
+        SAH_TRACEZ_WARNING(ME, "Couln't write json file");
+        goto exit;
     }
-    ret_status = amxd_trans_apply(&trans, reboot_get_dm());
-    amxd_trans_clean(&trans);
-    when_failed(ret_status, exit);
-
-    amxc_string_init(&reason_value, 0);
-    reboot_get_reason_value(&reason_value, reasonId, process, custom);
-
-    obj_template = amxd_object_get_child(object, "Reboot");
-    if(max_count == amxd_object_get_instance_count(obj_template)) {
-        amxd_object_t* obj = amxc_container_of(amxd_object_first_instance(obj_template),
-                                               amxd_object_t, it);
-        amxd_trans_init(&trans);
-        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-        amxd_trans_select_object(&trans, obj_template);
-        amxd_trans_del_inst(&trans, amxd_object_get_index(obj), NULL);
-        ret_status = amxd_trans_apply(&trans, reboot_get_dm());
-        if(amxd_status_ok != ret_status) {
-            SAH_TRACEZ_WARNING(ME, "Failed to remove the last reboot reason (id=%u)", amxd_object_get_index(obj));
-        }
-        amxd_trans_clean(&trans);
+    fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC);
+    if(fd == -1) {
+        SAH_TRACEZ_WARNING(ME, "Couldn't write json file");
+        goto exit;
     }
-    ret_status = reboot_add_instance(obj_template, amxc_string_get(&reason_value, 0));
-    amxc_string_clean(&reason_value);
+    amxj_write(writer, fd);
+    close(fd);
+    status = amxd_status_ok;
 
 exit:
-    return ret_status;
+    if(writer != NULL) {
+        amxj_writer_delete(&writer);
+    }
+
+    return status;
 }
 
 amxd_status_t _reset(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func,
