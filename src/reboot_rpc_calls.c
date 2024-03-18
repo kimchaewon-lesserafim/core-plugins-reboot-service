@@ -93,7 +93,7 @@ amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func
         SAH_TRACEZ_WARNING(ME, "Couln't write json file");
         goto exit;
     }
-    fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC);
+    fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if(fd == -1) {
         SAH_TRACEZ_WARNING(ME, "Couldn't write json file");
         goto exit;
