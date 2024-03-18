@@ -1,3 +1,9 @@
+reboot-service (0.1.7) unstable; urgency=medium
+
+  * [Reboot plugin] Unable to detect the boot reason automatically and the BootCounter is not incrementing
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 18 Mar 2024 08:42:55 +0000
+
 reboot-service (0.1.6) unstable; urgency=medium
 
   * [Safran_PRPL][Reboot plugin] Unable to detect the boot reason automatically and the BootCounter is not incrementing

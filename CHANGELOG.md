@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.7 - 2024-03-18(08:42:55 +0000)
+
+### Fixes
+
+- [Reboot plugin] Unable to detect the boot reason automatically and the BootCounter is not incrementing
+
 ## Release v0.1.6 - 2024-03-15(14:10:56 +0000)
 
 ### Fixes
