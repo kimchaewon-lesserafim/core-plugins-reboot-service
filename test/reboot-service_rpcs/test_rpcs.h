@@ -67,5 +67,7 @@ int test_setup(void** state);
 int test_teardown(void** state);
 
 void test_call_reboot_rpc(void** state);
-
+void test_factory_reset(void** state);
+void test_random_reboot(void** state);
+void test_reboot_files(void** state);
 #endif

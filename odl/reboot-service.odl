@@ -33,6 +33,7 @@
     // main files
     definition_file = "${name}_definition.odl";
     rbt_reason_file = "/cfg/reboot_reason.json";
+    rst_reason_file = "/perm/freset_reason.json";
 }
 
 import "${name}.so" as "${name}";

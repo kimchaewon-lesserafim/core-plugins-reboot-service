@@ -8,6 +8,7 @@
         external-mod-dir = "../common/modules"
     };
     %global vendor_prefix = "X_PRPL-COM_";
-    %global prefix_ = " X_PRPL-COM_";
+    %global prefix_ = "X_PRPL-COM_";
     rbt_reason_file = "reboot_reason.json";
+    rst_reason_file = "reset_reason.json";
 }

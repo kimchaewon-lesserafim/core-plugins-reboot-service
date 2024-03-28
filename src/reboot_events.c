@@ -64,6 +64,7 @@
 #include <debug/sahtrace.h>
 #include <string.h>
 #include <fcntl.h>
+#include <unistd.h>
 #include <errno.h>
 #include <yajl/yajl_gen.h>
 #include <amxc/amxc.h>
@@ -229,8 +230,17 @@ void _app_start(UNUSED const char* const event_name,
     const cstring_t process = NULL;
     const cstring_t custom = NULL;
     amxc_var_t* args = NULL;
-    const cstring_t filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+    const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+    const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
+    const cstring_t filename = rbt_filename;
+    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
+    uint32_t boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
 
+    if((boot_count == 0) && (filename != NULL) && (access(filename, F_OK) != 0)) {
+        reasonId = "planned";
+        process = "LocalFactoryReset";
+        filename = rst_filename;
+    }
     args = reboot_parse_json(filename);
     if(args != NULL) {
         reasonId = GET_CHAR(args, "Reason");
@@ -240,5 +250,12 @@ void _app_start(UNUSED const char* const event_name,
     reboot_add_entry(reasonId, process, custom);
     if(args != NULL) {
         amxc_var_delete(&args);
+    }
+    /* Always remove all reason files */
+    if((rst_filename != NULL) && (access(rst_filename, F_OK) == 0)) {
+        remove(rst_filename);
+    }
+    if((rbt_filename != NULL) && (access(rbt_filename, F_OK) == 0)) {
+        remove(rbt_filename);
     }
 }

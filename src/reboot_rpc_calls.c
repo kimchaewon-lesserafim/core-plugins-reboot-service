@@ -85,12 +85,18 @@
 amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func, amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
     amxd_status_t status = amxd_status_unknown_error;
-    const cstring_t filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+    const cstring_t filename;
+    const cstring_t action = GET_CHAR(args, "Process");
     variant_json_t* writer = NULL;
     int fd = -1;
 
+    if((strcmp(action, "LocalFactoryReset") == 0) || (strcmp(action, "RemoteFactoryReset") == 0)) {
+        filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
+    } else {
+        filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+    }
     if(amxj_writer_new(&writer, args) != 0) {
-        SAH_TRACEZ_WARNING(ME, "Couln't write json file");
+        SAH_TRACEZ_WARNING(ME, "Couldn't write json file");
         goto exit;
     }
     fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);

@@ -147,6 +147,18 @@ static uint32_t get_reboot_last_index(void) {
     return amxd_object_get_index(obj);
 }
 
+static cstring_t get_last_reason(void) {
+    amxd_object_t* obj_template = NULL;
+    amxd_object_t* obj = NULL;
+
+    obj_template = amxd_dm_findf(amxut_bus_dm(), "Reboot.Reboot");
+    assert_non_null(obj_template);
+
+    obj = amxc_container_of(amxd_object_last_instance(obj_template), amxd_object_t, it);
+    assert_non_null(obj);
+    return amxd_object_get_value(cstring_t, obj, "BootReason", NULL);
+}
+
 static uint32_t get_reboot_count(void) {
     amxd_object_t* obj_template = NULL;
 
@@ -210,4 +222,138 @@ void test_call_reboot_rpc(UNUSED void** state) {
     assert_int_equal(get_reboot_count(), 0);
     assert_int_equal(boot_count, 0);
     assert_int_equal(wd_count, 0);
+}
+
+void test_factory_reset(UNUSED void** state) {
+    amxd_object_t* intf_obj = NULL;
+    uint32_t boot_count = 0;
+    cstring_t reason = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+
+    /* 1. Check that we have clean slate */
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    assert_int_equal(boot_count, 0);
+    assert_int_equal(get_reboot_count(), 0);
+
+    /* 2. After app_start there should be 1 Factory reset entry. */
+    _app_start(NULL, NULL, NULL);
+    amxut_bus_handle_events();
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    assert_int_equal(boot_count, 1);
+    assert_int_equal(get_reboot_last_index(), 1);
+    assert_int_equal(get_reboot_count(), 1);
+    reason = get_last_reason();
+    assert_string_equal(reason, "Planned reboot - initiated by \"LocalFactoryReset\"");
+    free(reason);
+
+    /* 3. Perform FactoryReset and check again */
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "flush", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&args);
+    amxut_bus_handle_events();
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+
+    assert_int_equal(get_reboot_count(), 0);
+    assert_int_equal(boot_count, 0);
+
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
+    amxc_var_add_key(cstring_t, &args, "Process", "LocalFactoryReset");
+    amxc_var_add_key(cstring_t, &args, "Custom", "RstMessage");
+
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+    _app_start(NULL, NULL, NULL);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxut_bus_handle_events();
+
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    assert_int_equal(boot_count, 1);
+    assert_int_equal(get_reboot_last_index(), 2);
+    assert_int_equal(get_reboot_count(), 1);
+    reason = get_last_reason();
+    assert_string_equal(reason, "Planned reboot - initiated by \"LocalFactoryReset\" - RstMessage");
+    free(reason);
+}
+
+void test_random_reboot(UNUSED void** state) {
+    amxd_object_t* intf_obj = NULL;
+    uint32_t boot_count = 0;
+    cstring_t reason = NULL;
+    /* 1. perform some 'reboots' (several calls to app_start) */
+    _app_start(NULL, NULL, NULL);
+    _app_start(NULL, NULL, NULL);
+    _app_start(NULL, NULL, NULL);
+
+    /* 2. Check that bootcounter increases (reason Unknown) */
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    assert_int_equal(boot_count, 3);
+    reason = get_last_reason();
+    assert_string_equal(reason, "Unknown");
+    free(reason);
+}
+
+void test_reboot_files(UNUSED void** state) {
+    /* Check the existence of reboot-reason files at each stage of the
+     * reboot-service */
+    const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(amxut_bus_parser(), "rbt_reason_file"), NULL);
+    const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(amxut_bus_parser(), "rst_reason_file"), NULL);
+    amxd_object_t* intf_obj = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+
+    /* 1. No file at boot */
+    assert_int_not_equal(access(rbt_filename, F_OK), 0);
+    assert_int_not_equal(access(rst_filename, F_OK), 0);
+
+    /* 2. Call .reboot() with some args (other than FactoryReset), check
+     * rbt_filename existance */
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
+    amxc_var_add_key(cstring_t, &args, "Process", "proc1");
+    amxc_var_add_key(cstring_t, &args, "Custom", "cust1");
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxut_bus_handle_events();
+    assert_int_equal(access(rbt_filename, F_OK), 0);
+    assert_int_not_equal(access(rst_filename, F_OK), 0);
+
+    /* 3. Call .reboot() with FactoryReset arg, check rst_filename existance */
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
+    amxc_var_add_key(cstring_t, &args, "Process", "LocalFactoryReset");
+    amxc_var_add_key(cstring_t, &args, "Custom", "cust2");
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxut_bus_handle_events();
+    assert_int_equal(access(rbt_filename, F_OK), 0);    // still exists
+    assert_int_equal(access(rst_filename, F_OK), 0);
+
+
+    /* 4. Ensure app_start removes everything */
+    _app_start(NULL, NULL, NULL);
+    assert_int_not_equal(access(rbt_filename, F_OK), 0);
+    assert_int_not_equal(access(rst_filename, F_OK), 0);
 }
