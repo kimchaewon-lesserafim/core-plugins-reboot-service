@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.8 - 2024-03-28(12:38:13 +0000)
+
+### Fixes
+
+- CLONE - [Reboot Reason][button] Provide the correct Reboot reason, in case device is rebooted or reset by ResetButton
+
 ## Release v0.1.7 - 2024-03-18(08:42:55 +0000)
 
 ### Fixes

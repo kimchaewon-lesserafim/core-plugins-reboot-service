@@ -1,3 +1,9 @@
+reboot-service (0.1.8) unstable; urgency=medium
+
+  * CLONE - [Reboot Reason][button] Provide the correct Reboot reason, in case device is rebooted or reset by ResetButton
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Mar 2024 12:38:14 +0000
+
 reboot-service (0.1.7) unstable; urgency=medium
 
   * [Reboot plugin] Unable to detect the boot reason automatically and the BootCounter is not incrementing
