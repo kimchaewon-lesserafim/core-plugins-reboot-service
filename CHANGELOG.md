@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.9 - 2024-04-02(09:48:35 +0000)
+
+### Fixes
+
+- [Reboot Reason][button] Provide the correct Reboot reason, in case device is rebooted or reset by ResetButton
+
 ## Release v0.1.8 - 2024-03-28(12:38:13 +0000)
 
 ### Fixes
