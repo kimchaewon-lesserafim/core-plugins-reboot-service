@@ -90,7 +90,7 @@ amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func
     variant_json_t* writer = NULL;
     int fd = -1;
 
-    if((strcmp(action, "LocalFactoryReset") == 0) || (strcmp(action, "RemoteFactoryReset") == 0)) {
+    if((action != NULL) && ((strcmp(action, "LocalFactoryReset") == 0) || (strcmp(action, "RemoteFactoryReset") == 0))) {
         filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
     } else {
         filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);

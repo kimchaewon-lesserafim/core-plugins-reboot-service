@@ -70,6 +70,7 @@
 #include <amxc/amxc.h>
 #include <amxj/amxj_variant.h>
 #include <amxd/amxd_transaction.h>
+#define STR_EMPTY(_x) ((_x) == NULL || (_x)[0] == '\0')
 
 typedef struct {
     const char* id;
@@ -240,6 +241,10 @@ void _app_start(UNUSED const char* const event_name,
         reasonId = "planned";
         process = "LocalFactoryReset";
         filename = rst_filename;
+    }
+    if(STR_EMPTY(filename)) {
+        SAH_TRACEZ_WARNING(ME, "Reboot filename missing from config");
+        return;
     }
     args = reboot_parse_json(filename);
     if(args != NULL) {

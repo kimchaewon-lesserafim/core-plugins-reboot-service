@@ -224,6 +224,44 @@ void test_call_reboot_rpc(UNUSED void** state) {
     assert_int_equal(wd_count, 0);
 }
 
+void test_defaults(UNUSED void** state) {
+    amxd_object_t* intf_obj = NULL;
+    cstring_t reason = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+
+    /* 1. Invoke reboot with no arguments */
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    _app_start(NULL, NULL, NULL);
+    amxut_bus_handle_events();
+    reason = get_last_reason();
+    assert_string_equal(reason, "Unknown");
+    free(reason);
+
+    /* 2. process missing (needed by planned reboots) */
+    amxc_var_init(&ret);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
+    amxc_var_add_key(cstring_t, &args, "Custom", "custom");
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    _app_start(NULL, NULL, NULL);
+    amxut_bus_handle_events();
+    reason = get_last_reason();
+    assert_string_equal(reason, "Planned reboot - initiated by \"\" - custom");
+    free(reason);
+}
+
 void test_factory_reset(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     uint32_t boot_count = 0;
