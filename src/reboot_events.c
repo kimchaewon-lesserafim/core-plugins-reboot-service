@@ -173,6 +173,13 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
     amxd_trans_clean(&trans);
     when_failed(status, exit);
 
+    if(!STR_EMPTY(reasonId) && (0 == strcmp(reasonId, "unknown"))) {
+        cstring_t bootcycle = amxd_object_get_value(cstring_t, object, "CurrentBootCycle", NULL);
+        if((NULL != bootcycle) && (strcmp("Cold", bootcycle) == 0)) {
+            reasonId = "power";
+        }
+        free(bootcycle);
+    }
     amxc_string_init(&reason_value, 0);
     reboot_get_reason_value(&reason_value, reasonId, process, custom);
 
