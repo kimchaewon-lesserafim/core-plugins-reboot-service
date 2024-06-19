@@ -1,3 +1,9 @@
+reboot-service (0.1.11) unstable; urgency=medium
+
+  * make available on gitlab.com
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 19 Jun 2024 12:14:19 +0000
+
 reboot-service (0.1.10) unstable; urgency=medium
 
   * Make amxb timeouts configurable
