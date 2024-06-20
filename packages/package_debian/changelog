@@ -1,3 +1,9 @@
+reboot-service (0.1.12) unstable; urgency=medium
+
+  * [reboot-service] Reboot Reason is "Unknown" for soft or hard reboot
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Jun 2024 08:36:20 +0000
+
 reboot-service (0.1.11) unstable; urgency=medium
 
   * make available on gitlab.com

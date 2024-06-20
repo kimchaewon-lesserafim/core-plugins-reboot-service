@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.12 - 2024-06-20(08:36:19 +0000)
+
+### Fixes
+
+- [reboot-service] Reboot Reason is "Unknown" for soft or hard reboot
+
 ## Release v0.1.11 - 2024-06-19(12:14:19 +0000)
 
 ### Other
