@@ -1,0 +1,12 @@
+%define {
+      /**
+      * This object is used to mock the overheating event.
+      * @version V1.0
+      */
+      object "TemperatureStatus" {
+        event "HighTemperatureAlarm!";
+      }
+}
+
+%populate {
+}

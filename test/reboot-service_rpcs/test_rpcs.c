@@ -74,6 +74,7 @@
 #include <amxd/amxd_types.h>
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 #include <amxb/amxb_register.h>
 #include <amxo/amxo.h>
@@ -90,6 +91,7 @@
 
 static const char* odl_config = "../common/mock.odl";
 static const char* odl_nm = "../common/mock_deviceinfo.odl";
+static const char* odl_temp = "../common/mock_temperature.odl";
 static const char* odl_defs = "../../odl/reboot-service_definition.odl";
 
 int test_setup(UNUSED void** state) {
@@ -98,6 +100,7 @@ int test_setup(UNUSED void** state) {
     amxut_dm_load_odl(odl_config);
     amxut_dm_load_odl(odl_defs);
     amxut_dm_load_odl(odl_nm);
+    amxut_dm_load_odl(odl_temp);
     assert_int_equal(_reboot_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
 
     amxut_bus_handle_events();
@@ -394,4 +397,45 @@ void test_reboot_files(UNUSED void** state) {
     _app_start(NULL, NULL, NULL);
     assert_int_not_equal(access(rbt_filename, F_OK), 0);
     assert_int_not_equal(access(rst_filename, F_OK), 0);
+}
+
+void test_reboot_overheat(UNUSED void** state) {
+    /* Check the existence of reboot-reason file after overheating detection */
+    const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(amxut_bus_parser(), "rbt_reason_file"), NULL);
+    amxd_object_t* intf_obj = NULL;
+    amxd_object_t* temp_obj = NULL;
+    amxc_var_t args;
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+    temp_obj = amxd_dm_findf(amxut_bus_dm(), "TemperatureStatus.");
+    assert_non_null(temp_obj);
+
+    /* 1. No file at boot */
+    assert_int_not_equal(access(rbt_filename, F_OK), 0);
+
+    /* 2. Start reboot-service */
+    _app_start(NULL, NULL, NULL);
+
+    /* 3. Emit an overheating on signal  and try catching it */
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, &args, "Status", true);
+    amxd_object_emit_signal(temp_obj, "HighTemperatureAlarm!", &args);
+    amxc_var_clean(&args);
+    amxut_bus_handle_events();
+
+    /* 4. Ensure that rbt file is created */
+    assert_int_equal(access(rbt_filename, F_OK), 0);
+
+    /* 5. Emit an overheating off signal and try catching it */
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, &args, "Status", false);
+    amxd_object_emit_signal(temp_obj, "HighTemperatureAlarm!", &args);
+    amxc_var_clean(&args);
+    amxut_bus_handle_events();
+
+    /* 6. Ensure that rbt file is removed */
+    assert_int_not_equal(access(rbt_filename, F_OK), 0);
 }

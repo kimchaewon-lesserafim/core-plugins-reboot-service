@@ -222,13 +222,38 @@ static amxc_var_t* reboot_parse_json(const cstring_t filename) {
     amxj_read(reader, fd);
     data = amxj_reader_result(reader);
     close(fd);
-    remove(filename);
 out:
     if(reader) {
         amxj_reader_delete(&reader);
     }
 
     return data;
+}
+
+static void handle_overheat(UNUSED const char* const event_name,
+                            UNUSED const amxc_var_t* const event_data,
+                            UNUSED void* const priv) {
+    bool oh_status = GET_BOOL(event_data, "Status");
+    amxc_var_t* args = NULL;
+    const cstring_t filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
+
+    if(oh_status) {
+        amxc_var_new(&args);
+        amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, args, "Reason", "overheated");
+        reboot_json(args);
+        amxc_var_delete(&args);
+    } else if(!STR_EMPTY(filename) && (access(filename, F_OK) == 0)) {
+        const cstring_t reasonId = NULL;
+        args = reboot_parse_json(filename);
+        if(args != NULL) {
+            reasonId = GET_CHAR(args, "Reason");
+            if(!STR_EMPTY(reasonId) && (strcmp(reasonId, "overheated") == 0)) {
+                remove(filename);
+            }
+            amxc_var_delete(&args);
+        }
+    }
 }
 
 void _app_start(UNUSED const char* const event_name,
@@ -243,6 +268,7 @@ void _app_start(UNUSED const char* const event_name,
     const cstring_t filename = rbt_filename;
     amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
     uint32_t boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
+    amxb_bus_ctx_t* temp_ctx = amxb_be_who_has("TemperatureStatus.");
 
     if((boot_count == 0) && (filename != NULL) && (access(filename, F_OK) != 0)) {
         reasonId = "planned";
@@ -258,6 +284,7 @@ void _app_start(UNUSED const char* const event_name,
         reasonId = GET_CHAR(args, "Reason");
         process = GET_CHAR(args, "Process");
         custom = GET_CHAR(args, "Custom");
+        remove(filename);
     }
     reboot_add_entry(reasonId, process, custom);
     if(args != NULL) {
@@ -269,5 +296,10 @@ void _app_start(UNUSED const char* const event_name,
     }
     if((rbt_filename != NULL) && (access(rbt_filename, F_OK) == 0)) {
         remove(rbt_filename);
+    }
+    if(temp_ctx != NULL) {
+        amxb_subscribe(temp_ctx, "TemperatureStatus.", "notification == 'HighTemperatureAlarm!'", handle_overheat, NULL);
+    } else {
+        SAH_TRACEZ_WARNING(ME, "Unable to find TemperatureStatus context.");
     }
 }

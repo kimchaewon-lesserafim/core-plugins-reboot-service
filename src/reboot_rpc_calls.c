@@ -82,8 +82,7 @@
 #include <yajl/yajl_gen.h>
 #include <amxj/amxj_variant.h>
 
-amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func, amxc_var_t* args,
-                      UNUSED amxc_var_t* ret) {
+amxd_status_t reboot_json(amxc_var_t* args) {
     amxd_status_t status = amxd_status_unknown_error;
     const cstring_t filename;
     const cstring_t action = GET_CHAR(args, "Process");
@@ -114,6 +113,11 @@ exit:
     }
 
     return status;
+}
+
+amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func,
+                      amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    return reboot_json(args);
 }
 
 amxd_status_t _reset(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func,

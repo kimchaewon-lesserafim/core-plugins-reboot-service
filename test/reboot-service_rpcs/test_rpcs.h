@@ -71,4 +71,5 @@ void test_defaults(void** state);
 void test_factory_reset(void** state);
 void test_random_reboot(void** state);
 void test_reboot_files(void** state);
+void test_reboot_overheat(void** state);
 #endif
