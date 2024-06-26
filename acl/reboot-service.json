@@ -1,0 +1,10 @@
+{
+	"user": "tr181_app",
+	"publish": [ "Reboot*"],
+	"access": {
+		"Reboot*": {
+			"methods": [ "*" ]
+		}
+	},
+	"subscribe": [ "Reboot*"]
+}

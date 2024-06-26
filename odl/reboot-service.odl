@@ -41,7 +41,10 @@
 import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
+requires "Users.User.[Alias=='tr181_app-user'].";
+
 include "${definition_file}";
+#include "${name}_caps.odl";
 
 %define {
     entry-point reboot-service.reboot_main;
