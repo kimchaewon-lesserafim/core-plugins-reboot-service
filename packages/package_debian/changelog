@@ -1,3 +1,9 @@
+reboot-service (0.1.13) unstable; urgency=medium
+
+  * amx plugin should not run as root user
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 27 Jun 2024 10:14:38 +0000
+
 reboot-service (0.1.12) unstable; urgency=medium
 
   * [reboot-service] Reboot Reason is "Unknown" for soft or hard reboot
