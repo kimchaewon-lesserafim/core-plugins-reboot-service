@@ -41,7 +41,7 @@
 import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
-requires "Users.User.[Alias=='tr181_app-user'].";
+requires "Users.User.";
 
 include "${definition_file}";
 #include "${name}_caps.odl";
