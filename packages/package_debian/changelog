@@ -1,3 +1,9 @@
+reboot-service (0.2.0) unstable; urgency=medium
+
+  * Set correct reboot reason in case of overheating
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 02 Jul 2024 09:51:15 +0000
+
 reboot-service (0.1.13) unstable; urgency=medium
 
   * amx plugin should not run as root user

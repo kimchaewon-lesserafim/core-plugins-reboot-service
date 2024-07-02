@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.0 - 2024-07-02(09:51:15 +0000)
+
+### New
+
+- Set correct reboot reason in case of overheating
+
 ## Release v0.1.13 - 2024-06-27(10:14:38 +0000)
 
 ### Other
