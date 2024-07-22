@@ -45,13 +45,17 @@
          * This counter keeps track of how many times the box has booted
          * @version V1.0
          */
-        %persistent %read-only uint32 BootCounter;
+        %persistent %read-only uint32 BootCounter {
+            userflags %upc;
+        }
 
         /**
          * This counter keeps track how many times the box was rebooted by the watchdog
          * @version V1.0
          */
-        %persistent %read-only uint32 WatchdogRebootCounter;
+        %persistent %read-only uint32 WatchdogRebootCounter {
+            userflags %upc;
+        }
 
         /**
          * This object contains a list of the reboot and shutdown reasons with their timestamp
@@ -64,17 +68,17 @@
              * Boot date
              * @version V1.0
              */
-            %persistent %read-only datetime BootDate;
+            %persistent %read-only datetime BootDate {
+		        userflags %upc;
+	        }
 
             /**
              * Boot reason
              * @version V1.0
              */
-            %persistent %read-only string BootReason;
+            %persistent %read-only string BootReason {
+		        userflags %upc;
+	        }
         }
     }
-}
-
-%populate {
-    on event "app:start" call app_start;
 }

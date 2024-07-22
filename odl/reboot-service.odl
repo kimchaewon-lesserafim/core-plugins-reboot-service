@@ -29,6 +29,11 @@
         level = "${default_log_level}"
     };
 
+    pcm_svc_config = {
+	    "Objects" = "Reboot",
+	    "BackupFiles" = "reboot-service"
+    };
+
     trace-zones = {
         "reboot" = "${default_trace_zone_level}"
     };
@@ -45,7 +50,13 @@ requires "Users.User.";
 
 include "${definition_file}";
 #include "${name}_caps.odl";
+#include "mod_pcm_svc.odl";
 
 %define {
     entry-point reboot-service.reboot_main;
+}
+
+// NOTE: It is important to call app_start() AFTER pcm restore is done
+%populate {
+    on event "app:start" call app_start;
 }
