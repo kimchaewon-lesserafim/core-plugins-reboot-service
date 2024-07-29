@@ -1,3 +1,9 @@
+reboot-service (0.2.2) unstable; urgency=medium
+
+  * - [amx] Failing to restart processes with init scripts
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 29 Jul 2024 06:09:26 +0000
+
 reboot-service (0.2.1) unstable; urgency=medium
 
 
