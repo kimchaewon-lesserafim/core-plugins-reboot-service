@@ -1,3 +1,9 @@
+reboot-service (0.2.3) unstable; urgency=medium
+
+  * Reboot data model is not upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 30 Jul 2024 09:10:55 +0000
+
 reboot-service (0.2.2) unstable; urgency=medium
 
   * - [amx] Failing to restart processes with init scripts
