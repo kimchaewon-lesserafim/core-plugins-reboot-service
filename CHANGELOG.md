@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.5 - 2024-09-05(14:01:49 +0000)
+
+### Other
+
+- Overwrite overheated reason in case of cold boot
+- [reboot-service] Reboot service must depend on tr181-temperature
+
 ## Release v0.2.4 - 2024-07-30(14:30:05 +0000)
 
 ### Other
