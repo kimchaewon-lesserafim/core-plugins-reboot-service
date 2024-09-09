@@ -7,7 +7,7 @@
          * @param Custom Custom message which will be appended to the reason
          * @version V1.0
          */
-        void reboot(string Reason, string Process, string Custom);
+        void reboot(%in string Reason, %in string Process, %in string Custom);
 
         /**
          * Reset the user settings for the HGW
@@ -16,7 +16,7 @@
          * @param Custom Custom message which will be appended to the reason
          * @version V1.0
          */
-        void reset(string Reason, string Process, string Custom);
+        %protected void reset(%in string Reason, %in string Process, %in string Custom);
 
         /**
          * Turn off the HGW
@@ -25,7 +25,7 @@
          * @param Custom Custom message which will be appended to the reason
          * @version V1.0
          */
-        void shutdown(string Reason, string Process, string Custom);
+        %protected void shutdown(%in string Reason, %in string Process, %in string Custom);
 
         /**
          * Flush reboot list and all counters
