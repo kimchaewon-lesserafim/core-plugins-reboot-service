@@ -58,6 +58,22 @@
         }
 
         /**
+         * The number of times the device has cold rebooted since the last factory reset.
+         * @version V1.0
+         */
+        %persistent %read-only uint32 ColdBootCount {
+            userflags %upc;
+        }
+
+        /**
+         * The number of times the device has warm rebooted since the last factory reset.
+         * @version V1.0
+         */
+        %persistent %read-only uint32 WarmBootcount {
+            userflags %upc;
+        }
+
+        /**
          * This object contains a list of the reboot and shutdown reasons with their timestamp
          * @version V1.0
          */

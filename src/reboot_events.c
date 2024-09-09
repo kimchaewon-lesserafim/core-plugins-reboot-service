@@ -172,14 +172,23 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
         amxd_trans_set_value(uint32_t, &trans, "WatchdogRebootCounter",
                              watchdog_count + 1);
     }
-    status = amxd_trans_apply(&trans, reboot_get_dm());
-    amxd_trans_clean(&trans);
-    when_failed(status, exit);
 
     bootcycle = amxd_object_get_value(cstring_t, object, "CurrentBootCycle", NULL);
-    if((NULL != bootcycle) && (strcmp("Cold", bootcycle) == 0)) {
-        reasonId = "power";
+    if(NULL != bootcycle) {
+        if(0 == strcmp("Cold", bootcycle)) {
+            uint32_t cold_boot_count = amxd_object_get_value(uint32_t, object, "ColdBootCount", NULL);
+
+            amxd_trans_set_value(uint32_t, &trans, "ColdBootCount", cold_boot_count + 1);
+            reasonId = "power"; // In case of cold boot reason id is always "power"
+        } else if(0 == strcmp("Warm", bootcycle)) {
+            uint32_t warm_boot_count = amxd_object_get_value(uint32_t, object, "WarmBootcount", NULL);
+
+            amxd_trans_set_value(uint32_t, &trans, "WarmBootcount", warm_boot_count + 1);
+        }
     }
+
+    status = amxd_trans_apply(&trans, reboot_get_dm());
+    when_failed_trace(status, exit, ERROR, "Failed to update Reboot");
 
     reboot_get_reason_value(&reason_value, reasonId, process, custom);
 
@@ -187,20 +196,25 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
     if(max_count == amxd_object_get_instance_count(obj_template)) {
         amxd_object_t* obj = amxc_container_of(amxd_object_first_instance(obj_template),
                                                amxd_object_t, it);
-        amxd_trans_init(&trans);
-        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-        amxd_trans_select_object(&trans, obj_template);
-        amxd_trans_del_inst(&trans, amxd_object_get_index(obj), NULL);
-        status = amxd_trans_apply(&trans, reboot_get_dm());
+        amxd_trans_t transaction;
+
+        amxd_trans_init(&transaction);
+        amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+        amxd_trans_select_object(&transaction, obj_template);
+        amxd_trans_del_inst(&transaction, amxd_object_get_index(obj), NULL);
+        status = amxd_trans_apply(&transaction, reboot_get_dm());
         if(amxd_status_ok != status) {
             SAH_TRACEZ_WARNING(ME, "Failed to remove the last reboot reason (id=%u)",
                                amxd_object_get_index(obj));
         }
-        amxd_trans_clean(&trans);
+
+        amxd_trans_clean(&transaction);
     }
+
     status = reboot_add_instance(obj_template, amxc_string_get(&reason_value, 0));
 
 exit:
+    amxd_trans_clean(&trans);
     amxc_string_clean(&reason_value);
     free(bootcycle);
     return status;
