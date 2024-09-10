@@ -1,3 +1,9 @@
+reboot-service (0.2.6) unstable; urgency=medium
+
+  * [reboot-service] Reboot service must depend on tr181-temperature
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 17:57:24 +0000
+
 reboot-service (0.2.5) unstable; urgency=medium
 
   * Overwrite overheated reason in case of cold boot
