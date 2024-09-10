@@ -62,6 +62,7 @@
 
 #include "reboot.h"
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -256,6 +257,26 @@ static void handle_overheat(UNUSED const char* const event_name,
     }
 }
 
+static void subscribe_temperature_alarm(amxb_bus_ctx_t* temp_ctx) {
+    int rv = -1;
+
+    when_null_trace(temp_ctx, exit, ERROR, "No TemperatureStatus bus context found");
+    SAH_TRACEZ_INFO(ME, "TemperatureStatus object available, subscribe temperature alarm");
+    rv = amxb_subscribe(temp_ctx, "TemperatureStatus.", "notification == 'HighTemperatureAlarm!'", handle_overheat, NULL);
+    if(rv != 0) {
+        SAH_TRACEZ_ERROR(ME, "TemperatureStatus subscribription failed");
+    }
+exit:
+    return;
+}
+
+static void subscribe_temperature_alarm_cb(UNUSED const char* signame,
+                                           UNUSED const amxc_var_t* const data,
+                                           UNUSED void* const priv) {
+
+    subscribe_temperature_alarm(amxb_be_who_has("TemperatureStatus."));
+}
+
 void _app_start(UNUSED const char* const event_name,
                 UNUSED const amxc_var_t* const event_data,
                 UNUSED void* const priv) {
@@ -297,9 +318,18 @@ void _app_start(UNUSED const char* const event_name,
     if((rbt_filename != NULL) && (access(rbt_filename, F_OK) == 0)) {
         remove(rbt_filename);
     }
-    if(temp_ctx != NULL) {
-        amxb_subscribe(temp_ctx, "TemperatureStatus.", "notification == 'HighTemperatureAlarm!'", handle_overheat, NULL);
+
+    if(temp_ctx == NULL) {
+        int rv = -1;
+
+        SAH_TRACEZ_INFO(ME, "TemperatureStatus object isn't available, wait for it");
+        amxb_wait_for_object("TemperatureStatus.");
+
+        rv = amxp_slot_connect_filtered(NULL, "^wait:TemperatureStatus\\.$", NULL, subscribe_temperature_alarm_cb, NULL);
+        if(rv != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to wait for TemperatureStatus to be available");
+        }
     } else {
-        SAH_TRACEZ_WARNING(ME, "Unable to find TemperatureStatus context.");
+        subscribe_temperature_alarm(temp_ctx);
     }
 }

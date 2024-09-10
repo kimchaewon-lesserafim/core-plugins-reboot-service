@@ -47,7 +47,6 @@ import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
 requires "Users.User.";
-requires "TemperatureStatus.";
 
 include "${definition_file}";
 #include "${name}_caps.odl";
