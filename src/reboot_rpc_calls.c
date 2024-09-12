@@ -154,3 +154,14 @@ amxd_status_t _flush(amxd_object_t* object, UNUSED amxd_function_t* func, UNUSED
 
     return ret_status;
 }
+
+
+amxd_status_t _Reboot_Remove(amxd_object_t* reboot, UNUSED amxd_function_t* func, UNUSED amxc_var_t* args,
+                             UNUSED amxc_var_t* ret) {
+    amxd_status_t ret_status = amxd_status_ok;
+
+    when_null_status(reboot, exit, ret_status = amxd_status_object_not_found);
+    amxd_object_delete(&reboot);
+exit:
+    return ret_status;
+}

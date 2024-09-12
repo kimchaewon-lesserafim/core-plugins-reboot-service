@@ -104,6 +104,14 @@
             %persistent %read-only string BootReason {
 		        userflags %upc;
 	        }
+
+            /**
+             * Remove
+             * [ASYNC] Remove this row from the table, together with the associated data stored on the device.
+             * @version V1.0
+             */
+            void Remove();
+
         }
     }
 }
