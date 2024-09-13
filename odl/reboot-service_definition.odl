@@ -58,6 +58,16 @@
         }
 
         /**
+        * Indicate if the current boot cycle was warm or cold.
+        * A cold boot occurs when power is applied to the device.
+        * A warm boot occurs for all other boot sequences.
+        * @version V1.0
+        */
+        %persistent  %read-only string '${prefix_}CurrentBootCycle'  {
+            on action validate call check_enum ["", "Warm", "Cold"];
+        }
+
+        /**
          * The number of times the device has cold rebooted since the last factory reset.
          * @version V1.0
          */

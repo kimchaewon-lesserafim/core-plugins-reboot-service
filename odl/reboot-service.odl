@@ -6,6 +6,8 @@
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
 
+    %global prefix_ = "X_PRPL-COM_";
+
     import-dirs = [
         ".",
         "${prefix}${plugin-dir}/${name}",

@@ -151,10 +151,12 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
     amxd_object_t* obj_template = NULL;
     amxd_trans_t trans;
     amxc_string_t reason_value;
-    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
+    amxc_string_t bootcycle_value;
     cstring_t bootcycle = NULL;
+    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
 
     amxc_string_init(&reason_value, 0);
+    amxc_string_init(&bootcycle_value, 0);
     boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
     max_count = amxd_object_get_value(uint32_t, object, "MaximumNumberOfReboots",
                                       NULL);
@@ -173,7 +175,8 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
                              watchdog_count + 1);
     }
 
-    bootcycle = amxd_object_get_value(cstring_t, object, "CurrentBootCycle", NULL);
+    amxc_string_setf(&bootcycle_value, "%sCurrentBootCycle", reboot_get_vendor_prefix());
+    bootcycle = amxd_object_get_value(cstring_t, object, amxc_string_get(&bootcycle_value, 0), NULL);
     if(NULL != bootcycle) {
         if(0 == strcmp("Cold", bootcycle)) {
             uint32_t cold_boot_count = amxd_object_get_value(uint32_t, object, "ColdBootCount", NULL);
@@ -216,6 +219,7 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
 exit:
     amxd_trans_clean(&trans);
     amxc_string_clean(&reason_value);
+    amxc_string_clean(&bootcycle_value);
     free(bootcycle);
     return status;
 }

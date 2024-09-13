@@ -79,9 +79,9 @@ amxb_bus_ctx_t* reboot_get_ctx(void) {
     return reboot_ctx;
 }
 
-const char* reboot_get_vendor_prefix(void) {
+const cstring_t reboot_get_vendor_prefix(void) {
     amxc_var_t* setting = amxo_parser_get_config(reboot_get_parser(), "prefix_");
-    const char* prefix = amxc_var_constcast(cstring_t, setting);
+    const cstring_t prefix = amxc_var_constcast(cstring_t, setting);
     return (prefix != NULL) ? prefix : "";
 }
 
