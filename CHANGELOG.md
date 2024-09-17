@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.7 - 2024-09-17(10:08:49 +0000)
+
+### Other
+
+- [prpl][reboot-service] Implement TR-181 2.18 parameters/functions that don't break compatibility
+
 ## Release v0.2.6 - 2024-09-10(17:57:23 +0000)
 
 ### Other

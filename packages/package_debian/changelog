@@ -1,3 +1,9 @@
+reboot-service (0.2.7) unstable; urgency=medium
+
+  * [prpl][reboot-service] Implement TR-181 2.18 parameters/functions that don't break compatibility
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 17 Sep 2024 10:08:50 +0000
+
 reboot-service (0.2.6) unstable; urgency=medium
 
   * [reboot-service] Reboot service must depend on tr181-temperature
