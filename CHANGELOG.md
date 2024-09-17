@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.8 - 2024-09-17(13:14:38 +0000)
+
+### Other
+
+- - [Reboot plugin] No logs visible in syslog
+
 ## Release v0.2.7 - 2024-09-17(10:08:49 +0000)
 
 ### Other

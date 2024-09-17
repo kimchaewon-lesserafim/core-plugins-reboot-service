@@ -1,3 +1,9 @@
+reboot-service (0.2.8) unstable; urgency=medium
+
+  * - [Reboot plugin] No logs visible in syslog
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 17 Sep 2024 13:14:39 +0000
+
 reboot-service (0.2.7) unstable; urgency=medium
 
   * [prpl][reboot-service] Implement TR-181 2.18 parameters/functions that don't break compatibility
