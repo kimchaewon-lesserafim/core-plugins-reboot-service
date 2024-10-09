@@ -63,7 +63,7 @@
         * A warm boot occurs for all other boot sequences.
         * @version V1.0
         */
-        %persistent  %read-only string '${prefix_}CurrentBootCycle'  {
+        %read-only string '${prefix_}CurrentBootCycle'  {
             on action validate call check_enum ["", "Warm", "Cold"];
         }
 
