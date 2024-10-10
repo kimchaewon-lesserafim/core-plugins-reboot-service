@@ -28,10 +28,10 @@
         %protected void shutdown(%in string Reason, %in string Process, %in string Custom);
 
         /**
-         * Flush reboot list and all counters
+         * [ASYNC] Removes all the Reboot.{i}. instances from the device, together with the associated data stored on the device.
          * @version V9.0
          */
-        void flush();
+        void RemoveAllReboots();
 
         /**
          * Maximum number of Reboot instances kept
@@ -39,21 +39,24 @@
          * the oldest entry will be removed.
          * @version V1.0
          */
-        %persistent %read-only uint32 MaximumNumberOfReboots = 10;
+        %persistent %read-only uint32 MaxRebootEntries = 10;
 
         /**
-         * This counter keeps track of how many times the box has booted
+         * The number of times the device has rebooted since the last factory reset.
          * @version V1.0
          */
-        %persistent %read-only uint32 BootCounter {
+        %persistent %read-only uint32 BootCount {
             userflags %upc;
         }
 
         /**
-         * This counter keeps track how many times the box was rebooted by the watchdog
+         * The number of times the device has rebooted by a sw/hw watchdog since the last factory reset.
+         *
+         * The watchdog is a component within the operating system kernel or Device responsible for monitoring user-space activities.
+         * If it detects non-responsiveness in user-space processes, it triggers a reboot of the device.
          * @version V1.0
          */
-        %persistent %read-only uint32 WatchdogRebootCounter {
+        %persistent %read-only uint32 WatchdogBootCount {
             userflags %upc;
         }
 
@@ -88,7 +91,7 @@
          * @version V1.0
          */
         %persistent %read-only object Reboot[] {
-            counted with NumberOfReboots;
+            counted with RebootNumberOfEntries;
 
             /**
              * Alias of the Reboot instance.
@@ -101,9 +104,10 @@
 
             /**
              * Boot date
+             * The time when the reboot occurred.
              * @version V1.0
              */
-            %persistent %read-only datetime BootDate {
+            %persistent %read-only datetime TimeStamp {
 		        userflags %upc;
 	        }
 

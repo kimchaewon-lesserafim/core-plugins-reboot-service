@@ -74,8 +74,8 @@
 void resolver_add_all_functions(UNUSED amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "reboot",
                                             AMXO_FUNC(_reboot)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "flush",
-                                            AMXO_FUNC(_flush)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "RemoveAllReboots",
+                                            AMXO_FUNC(_RemoveAllReboots)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "reset",
                                             AMXO_FUNC(_reset)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "shutdown",

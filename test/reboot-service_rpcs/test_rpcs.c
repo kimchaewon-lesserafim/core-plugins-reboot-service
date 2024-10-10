@@ -181,9 +181,9 @@ void test_call_reboot_rpc(UNUSED void** state) {
 
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
-    max_count = amxd_object_get_value(uint32_t, intf_obj, "MaximumNumberOfReboots", NULL);
+    max_count = amxd_object_get_value(uint32_t, intf_obj, "MaxRebootEntries", NULL);
 
-    // this test permit to test the insert, the history limit, auto remove of the oldest element and finally flush all
+    // this test permit to test the insert, the history limit, auto remove of the oldest element and finally remove all reboots
     for(int i = 0; i < 12; i++) {
         amxc_var_init(&ret);
         amxc_var_init(&args);
@@ -201,8 +201,8 @@ void test_call_reboot_rpc(UNUSED void** state) {
         amxut_bus_handle_events();
     }
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
-    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogRebootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogBootCount", NULL);
 
     assert_int_equal(get_reboot_last_index(), 12);
     assert_int_equal(get_reboot_count(), max_count);
@@ -213,14 +213,14 @@ void test_call_reboot_rpc(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    assert_int_equal(amxd_object_invoke_function(intf_obj, "flush", &args, &ret), amxd_status_ok);
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "RemoveAllReboots", &args, &ret), amxd_status_ok);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     amxut_bus_handle_events();
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
-    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogRebootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogBootCount", NULL);
 
     assert_int_equal(get_reboot_count(), 0);
     assert_int_equal(boot_count, 0);
@@ -276,14 +276,14 @@ void test_factory_reset(UNUSED void** state) {
     assert_non_null(intf_obj);
 
     /* 1. Check that we have clean slate */
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
     assert_int_equal(boot_count, 0);
     assert_int_equal(get_reboot_count(), 0);
 
     /* 2. After app_start there should be 1 Factory reset entry. */
     _app_start(NULL, NULL, NULL);
     amxut_bus_handle_events();
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
     assert_int_equal(boot_count, 1);
     assert_int_equal(get_reboot_last_index(), 1);
     assert_int_equal(get_reboot_count(), 1);
@@ -295,11 +295,11 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_init(&ret);
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    assert_int_equal(amxd_object_invoke_function(intf_obj, "flush", &args, &ret), amxd_status_ok);
+    assert_int_equal(amxd_object_invoke_function(intf_obj, "RemoveAllReboots", &args, &ret), amxd_status_ok);
     amxc_var_clean(&ret);
     amxc_var_clean(&args);
     amxut_bus_handle_events();
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
 
     assert_int_equal(get_reboot_count(), 0);
     assert_int_equal(boot_count, 0);
@@ -319,7 +319,7 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_clean(&ret);
     amxut_bus_handle_events();
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
     assert_int_equal(boot_count, 1);
     assert_int_equal(get_reboot_last_index(), 2);
     assert_int_equal(get_reboot_count(), 1);
@@ -337,10 +337,10 @@ void test_random_reboot(UNUSED void** state) {
     _app_start(NULL, NULL, NULL);
     _app_start(NULL, NULL, NULL);
 
-    /* 2. Check that bootcounter increases (reason Unknown) */
+    /* 2. Check that bootcount increases (reason Unknown) */
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCounter", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
     assert_int_equal(boot_count, 3);
     reason = get_last_reason();
     assert_string_equal(reason, "Unknown");

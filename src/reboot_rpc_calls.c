@@ -132,8 +132,8 @@ amxd_status_t _shutdown(UNUSED amxd_object_t* object, UNUSED amxd_function_t* fu
     return ret_status;
 }
 
-amxd_status_t _flush(amxd_object_t* object, UNUSED amxd_function_t* func, UNUSED amxc_var_t* args,
-                     UNUSED amxc_var_t* ret) {
+amxd_status_t _RemoveAllReboots(amxd_object_t* object, UNUSED amxd_function_t* func, UNUSED amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
     amxd_status_t ret_status = amxd_status_unknown_error;
     amxd_object_t* obj_history = NULL;
     amxd_trans_t trans;
@@ -141,8 +141,8 @@ amxd_status_t _flush(amxd_object_t* object, UNUSED amxd_function_t* func, UNUSED
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
-    amxd_trans_set_value(uint32_t, &trans, "BootCounter", 0);
-    amxd_trans_set_value(uint32_t, &trans, "WatchdogRebootCounter", 0);
+    amxd_trans_set_value(uint32_t, &trans, "BootCount", 0);
+    amxd_trans_set_value(uint32_t, &trans, "WatchdogBootCount", 0);
     obj_history = amxd_object_get_child(object, "Reboot");
     amxd_trans_select_object(&trans, obj_history);
     amxd_object_for_each(instance, it, obj_history) {

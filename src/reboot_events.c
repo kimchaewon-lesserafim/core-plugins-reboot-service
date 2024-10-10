@@ -134,7 +134,7 @@ static amxd_status_t reboot_add_instance(amxd_object_t* object, const cstring_t 
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
     amxd_trans_add_inst(&trans, 0, NULL);
-    amxd_trans_set_value(amxc_ts_t, &trans, "BootDate", &ts);
+    amxd_trans_set_value(amxc_ts_t, &trans, "TimeStamp", &ts);
     amxd_trans_set_value(cstring_t, &trans, "BootReason", reason);
     retval = amxd_trans_apply(&trans, reboot_get_dm());
     amxd_trans_clean(&trans);
@@ -157,21 +157,21 @@ static amxd_status_t reboot_add_entry(const cstring_t reasonId,
 
     amxc_string_init(&reason_value, 0);
     amxc_string_init(&bootcycle_value, 0);
-    boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
-    max_count = amxd_object_get_value(uint32_t, object, "MaximumNumberOfReboots",
-                                      NULL);
+
+    boot_count = amxd_object_get_value(uint32_t, object, "BootCount", NULL);
+    max_count = amxd_object_get_value(uint32_t, object, "MaxRebootEntries", NULL);
 
     amxd_trans_init(&trans);
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_set_value(uint32_t, &trans, "BootCounter", boot_count + 1);
+    amxd_trans_set_value(uint32_t, &trans, "BootCount", boot_count + 1);
 
     if((NULL != reasonId) &&
        (0 == strcmp(reasonId, "watchdog"))) {
         uint32_t watchdog_count = amxd_object_get_value(uint32_t, object,
-                                                        "WatchdogRebootCounter",
+                                                        "WatchdogBootCount",
                                                         NULL);
-        amxd_trans_set_value(uint32_t, &trans, "WatchdogRebootCounter",
+        amxd_trans_set_value(uint32_t, &trans, "WatchdogBootCount",
                              watchdog_count + 1);
     }
 
@@ -306,7 +306,7 @@ void _app_start(UNUSED const char* const event_name,
     const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
     const cstring_t filename = rbt_filename;
     amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
-    uint32_t boot_count = amxd_object_get_value(uint32_t, object, "BootCounter", NULL);
+    uint32_t boot_count = amxd_object_get_value(uint32_t, object, "BootCount", NULL);
     amxb_bus_ctx_t* temp_ctx = amxb_be_who_has("TemperatureStatus.");
 
     if((boot_count == 0) && (filename != NULL) && (access(filename, F_OK) != 0)) {
