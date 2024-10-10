@@ -1,3 +1,9 @@
+reboot-service (0.3.1) unstable; urgency=medium
+
+  * - Reboot.X_PRPL-COM_CurrentBootCycle must not be persistent
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 10 Oct 2024 10:15:27 +0000
+
 reboot-service (0.3.0) unstable; urgency=medium
 
 
