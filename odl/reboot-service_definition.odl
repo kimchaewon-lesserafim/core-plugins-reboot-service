@@ -1,7 +1,7 @@
 %define {
     %persistent object Reboot {
         /**
-         * Reboots the system
+         * Add a new Reboot.Reboot. instance at next startup
          * @param Reason The reason why we are rebooting the system
          * @param Process Name of the process initiating the reboot
          * @param Custom Custom message which will be appended to the reason
@@ -121,7 +121,6 @@
              * @version V1.0
              */
             void Remove();
-
         }
     }
 }
