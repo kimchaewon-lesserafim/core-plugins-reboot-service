@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.2 - 2024-10-21(12:36:42 +0000)
+
+### Other
+
+- [reboot-service] Some descriptions in the odl files do not reflect on the plugin's functionality
+
 ## Release v0.3.1 - 2024-10-10(10:15:27 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+reboot-service (0.3.2) unstable; urgency=medium
+
+  * [reboot-service] Some descriptions in the odl files do not reflect on the plugin's functionality
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 21 Oct 2024 12:36:43 +0000
+
 reboot-service (0.3.1) unstable; urgency=medium
 
   * - Reboot.X_PRPL-COM_CurrentBootCycle must not be persistent
