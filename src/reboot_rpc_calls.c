@@ -82,42 +82,17 @@
 #include <yajl/yajl_gen.h>
 #include <amxj/amxj_variant.h>
 
-amxd_status_t reboot_json(amxc_var_t* args) {
-    amxd_status_t status = amxd_status_unknown_error;
-    const cstring_t filename;
-    const cstring_t action = GET_CHAR(args, "Process");
-    variant_json_t* writer = NULL;
-    int fd = -1;
-
-    if((action != NULL) && ((strcmp(action, "LocalFactoryReset") == 0) || (strcmp(action, "RemoteFactoryReset") == 0))) {
-        filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
-    } else {
-        filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
-    }
-    if(amxj_writer_new(&writer, args) != 0) {
-        SAH_TRACEZ_WARNING(ME, "Couldn't write json file");
-        goto exit;
-    }
-    fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if(fd == -1) {
-        SAH_TRACEZ_WARNING(ME, "Couldn't write json file");
-        goto exit;
-    }
-    amxj_write(writer, fd);
-    close(fd);
-    status = amxd_status_ok;
-
-exit:
-    if(writer != NULL) {
-        amxj_writer_delete(&writer);
-    }
-
-    return status;
-}
 
 amxd_status_t _reboot(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func,
                       amxc_var_t* args, UNUSED amxc_var_t* ret) {
-    return reboot_json(args);
+
+    amxd_status_t ret_status;
+    reboot_info_t* reboot_info = reboot_info_new();
+    reboot_info_set_cause(reboot_info, GET_CHAR(args, DM_REBOOT_INSTANCE_CAUSE_NAME));
+    reboot_info_set_reason(reboot_info, GET_CHAR(args, DM_REBOOT_INSTANCE_REASON_NAME));
+    ret_status = reboot_file_save(reboot_info);
+    reboot_info_delete(reboot_info);
+    return ret_status;
 }
 
 amxd_status_t _reset(UNUSED amxd_object_t* object, UNUSED amxd_function_t* func,
@@ -134,34 +109,11 @@ amxd_status_t _shutdown(UNUSED amxd_object_t* object, UNUSED amxd_function_t* fu
 
 amxd_status_t _RemoveAllReboots(amxd_object_t* object, UNUSED amxd_function_t* func, UNUSED amxc_var_t* args,
                                 UNUSED amxc_var_t* ret) {
-    amxd_status_t ret_status = amxd_status_unknown_error;
-    amxd_object_t* obj_history = NULL;
-    amxd_trans_t trans;
 
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_set_value(uint32_t, &trans, "BootCount", 0);
-    amxd_trans_set_value(uint32_t, &trans, "WatchdogBootCount", 0);
-    obj_history = amxd_object_get_child(object, "Reboot");
-    amxd_trans_select_object(&trans, obj_history);
-    amxd_object_for_each(instance, it, obj_history) {
-        amxd_object_t* inst = amxc_llist_it_get_data(it, amxd_object_t, it);
-        amxd_trans_del_inst(&trans, amxd_object_get_index(inst), NULL);
-    }
-    ret_status = amxd_trans_apply(&trans, reboot_get_dm());
-    amxd_trans_clean(&trans);
-
-    return ret_status;
+    return reboot_dm_remove_all_reboots(object);
 }
-
 
 amxd_status_t _Reboot_Remove(amxd_object_t* reboot, UNUSED amxd_function_t* func, UNUSED amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
-    amxd_status_t ret_status = amxd_status_ok;
-
-    when_null_status(reboot, exit, ret_status = amxd_status_object_not_found);
-    amxd_object_delete(&reboot);
-exit:
-    return ret_status;
+    return reboot_dm_remove_reboot(reboot);
 }

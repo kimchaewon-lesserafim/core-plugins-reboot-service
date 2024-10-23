@@ -24,7 +24,8 @@
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
-        directory = "${storage-path}/odl"
+        directory = "${storage-path}/odl",
+        dm-defaults = "${name}_defaults.d/"
     };
 
     sahtrace = {
@@ -32,14 +33,15 @@
         level = "${default_log_level}"
     };
 
+    trace-zones = {
+        "reboot" = "${default_trace_zone_level}"
+    };
+
     pcm_svc_config = {
 	    "Objects" = "Reboot",
 	    "BackupFiles" = "reboot-service"
     };
 
-    trace-zones = {
-        "reboot" = "${default_trace_zone_level}"
-    };
     // main files
     definition_file = "${name}_definition.odl";
     rbt_reason_file = "/cfg/reboot_reason.json";

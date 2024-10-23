@@ -1,31 +1,24 @@
 %define {
     %persistent object Reboot {
+
+        /**
+         * Array that stores available reasons.
+         * @version V2.18
+         */
+        %persistent object '${prefix_}Reasons'[] {
+            %unique %key %persistent string Alias;
+            %persistent string Format;
+        }
+
         /**
          * Add a new Reboot.Reboot. instance at next startup
-         * @param Reason The reason why we are rebooting the system
-         * @param Process Name of the process initiating the reboot
-         * @param Custom Custom message which will be appended to the reason
-         * @version V1.0
+         *
+         * @note This RPC does not perform the reboot; it only stores information in a persistent file, which will be processed at the next startup to populate the Reboot data model.
+         * @param Cause that will be contained within the Boot! Event. By default the Device SHOULD set this value to RemoteReboot (see. Cause enumeration)
+         * @param Reason why we are rebooting the system  (see. Reason formatted strings available)
+         * @version V2.18
          */
-        void reboot(%in string Reason, %in string Process, %in string Custom);
-
-        /**
-         * Reset the user settings for the HGW
-         * @param Reason The reason why we are rebooting the system
-         * @param Process Name of the process initiating the reset
-         * @param Custom Custom message which will be appended to the reason
-         * @version V1.0
-         */
-        %protected void reset(%in string Reason, %in string Process, %in string Custom);
-
-        /**
-         * Turn off the HGW
-         * @param Reason The reason why the HGW is powered down
-         * @param Process Name of the process initiating the power down
-         * @param Custom Custom message which will be appended to the reason
-         * @version V1.0
-         */
-        %protected void shutdown(%in string Reason, %in string Process, %in string Custom);
+        void reboot(%in string Cause = "RemoteReboot", %in string Reason = "Unknown");
 
         /**
          * [ASYNC] Removes all the Reboot.{i}. instances from the device, together with the associated data stored on the device.
@@ -37,13 +30,13 @@
          * Maximum number of Reboot instances kept
          * If a new Reboot instance is created while the maximum amount is already reached,
          * the oldest entry will be removed.
-         * @version V1.0
+         * @version V2.18
          */
         %persistent %read-only uint32 MaxRebootEntries = 10;
 
         /**
          * The number of times the device has rebooted since the last factory reset.
-         * @version V1.0
+         * @version V2.18
          */
         %persistent %read-only uint32 BootCount {
             userflags %upc;
@@ -54,7 +47,7 @@
          *
          * The watchdog is a component within the operating system kernel or Device responsible for monitoring user-space activities.
          * If it detects non-responsiveness in user-space processes, it triggers a reboot of the device.
-         * @version V1.0
+         * @version V2.18
          */
         %persistent %read-only uint32 WatchdogBootCount {
             userflags %upc;
@@ -64,7 +57,7 @@
         * Indicate if the current boot cycle was warm or cold.
         * A cold boot occurs when power is applied to the device.
         * A warm boot occurs for all other boot sequences.
-        * @version V1.0
+        * @version V2.18
         */
         %read-only string '${prefix_}CurrentBootCycle'  {
             on action validate call check_enum ["", "Warm", "Cold"];
@@ -72,7 +65,7 @@
 
         /**
          * The number of times the device has cold rebooted since the last factory reset.
-         * @version V1.0
+         * @version V2.18
          */
         %persistent %read-only uint32 ColdBootCount {
             userflags %upc;
@@ -80,22 +73,22 @@
 
         /**
          * The number of times the device has warm rebooted since the last factory reset.
-         * @version V1.0
+         * @version V2.18
          */
-        %persistent %read-only uint32 WarmBootcount {
+        %persistent %read-only uint32 WarmBootCount {
             userflags %upc;
         }
 
         /**
          * This object contains a list of the reboot and shutdown reasons with their timestamp
-         * @version V1.0
+         * @version V2.18
          */
         %persistent %read-only object Reboot[] {
             counted with RebootNumberOfEntries;
 
             /**
              * Alias of the Reboot instance.
-             * @version V1.0
+             * @version V2.18
              */
             %unique %key %persistent string Alias {
                 on action validate call check_maximum_length 64;
@@ -105,24 +98,52 @@
             /**
              * Boot date
              * The time when the reboot occurred.
-             * @version V1.0
+             * @version V2.18
              */
             %persistent %read-only datetime TimeStamp {
-		        userflags %upc;
-	        }
+                userflags %upc;
+            }
 
             /**
-             * Boot reason
-             * @version V1.0
+             * The cause of the boot.
+             * Enumeration of:
+             *
+             *   - LocalReboot Event that was the result of a reboot triggered locally on the Device (NOT as a result of a Reboot() Command triggered by a remote trigger, e.g. another remote management protocol)
+             *   - RemoteReboot Event that was the result of a reboot triggered via the Reboot() Command or other remote trigger, e.g. another remote management protocol)
+             *   - FactoryReset Event that was the result of a factory reset triggered locally on the Device or remotely (as a result of a FactoryReset()} Command or other remote trigger, e.g. another remote management protocol), which is to be used when the Agent cannot differentiate between local and remote, added in 2.15)
+             *   - LocalFactoryReset Event that was the result of a factory reset triggered locally on the Device (NOT as a result of a FactoryReset()} Command triggered by a remote trigger, e.g. another remote management protocol))
+             *   - RemoteFactoryReset Event that was the result of a factory reset triggered via the FactoryReset() Command or other remote trigger, e.g. another remote management protocol)
+             *
+             * @version V2.18
              */
-            %persistent %read-only string BootReason {
-		        userflags %upc;
-	        }
+            %persistent %read-only string Cause {
+                default "LocalReboot";
+                on action validate call check_enum ["LocalReboot", "RemoteReboot", "FactoryReset", "LocalFactoryReset", "RemoteFactoryReset"];
+                userflags %upc;
+            }
+
+            /**
+             * The reason of the boot (e.g. Firmware ppgrade, Firmware downgrade …).
+             * See '${prefix_}REASON_[...]'.
+             * @version V2.18
+             */
+            %persistent %read-only string Reason {
+                userflags %upc;
+            }
+
+            /**
+             * true if the firmware was updated as a result of the boot that caused this Event Notification; otherwise false.
+             * @version V2.18
+             */
+            %persistent %read-only bool FirmwareUpdated {
+                default false;
+                userflags %upc;
+            }
 
             /**
              * Remove
              * [ASYNC] Remove this row from the table, together with the associated data stored on the device.
-             * @version V1.0
+             * @version V2.18
              */
             void Remove();
         }

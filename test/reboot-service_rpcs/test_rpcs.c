@@ -159,7 +159,19 @@ static cstring_t get_last_reason(void) {
 
     obj = amxc_container_of(amxd_object_last_instance(obj_template), amxd_object_t, it);
     assert_non_null(obj);
-    return amxd_object_get_value(cstring_t, obj, "BootReason", NULL);
+    return amxd_object_get_value(cstring_t, obj, "Reason", NULL);
+}
+
+static cstring_t get_last_cause(void) {
+    amxd_object_t* obj_template = NULL;
+    amxd_object_t* obj = NULL;
+
+    obj_template = amxd_dm_findf(amxut_bus_dm(), "Reboot.Reboot");
+    assert_non_null(obj_template);
+
+    obj = amxc_container_of(amxd_object_last_instance(obj_template), amxd_object_t, it);
+    assert_non_null(obj);
+    return amxd_object_get_value(cstring_t, obj, DM_REBOOT_INSTANCE_CAUSE_NAME, NULL);
 }
 
 static uint32_t get_reboot_count(void) {
@@ -175,34 +187,37 @@ void test_call_reboot_rpc(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_string_t reason_str;
     uint32_t max_count = 0;
     uint32_t boot_count = 0;
     uint32_t wd_count = 0;
 
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
-    max_count = amxd_object_get_value(uint32_t, intf_obj, "MaxRebootEntries", NULL);
+    max_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_MAX_REBOOT_ENTRIES_NAME, NULL);
 
     // this test permit to test the insert, the history limit, auto remove of the oldest element and finally remove all reboots
     for(int i = 0; i < 12; i++) {
         amxc_var_init(&ret);
         amxc_var_init(&args);
+        amxc_string_init(&reason_str, 0);
 
+        amxc_string_setf(&reason_str, REBOOT_REASON_HARDWARE_WATCHDOG, "plop");
         amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-        amxc_var_add_key(cstring_t, &args, "Reason", "watchdog");
-        amxc_var_add_key(cstring_t, &args, "Process", "myprocess");
-        amxc_var_add_key(cstring_t, &args, "Custom", "my custom message");
+        amxc_var_add_key(cstring_t, &args, DM_REBOOT_INSTANCE_CAUSE_NAME, REBOOT_CAUSE_LOCAL_REBOOT);
+        amxc_var_add_key(cstring_t, &args, "Reason", amxc_string_get(&reason_str, 0));
 
         assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
         _app_start(NULL, NULL, NULL);
 
         amxc_var_clean(&args);
         amxc_var_clean(&ret);
+        amxc_string_clean(&reason_str);
         amxut_bus_handle_events();
     }
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
-    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogBootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, NULL);
 
     assert_int_equal(get_reboot_last_index(), 12);
     assert_int_equal(get_reboot_count(), max_count);
@@ -219,8 +234,8 @@ void test_call_reboot_rpc(UNUSED void** state) {
     amxc_var_clean(&ret);
     amxut_bus_handle_events();
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
-    wd_count = amxd_object_get_value(uint32_t, intf_obj, "WatchdogBootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
+    wd_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, NULL);
 
     assert_int_equal(get_reboot_count(), 0);
     assert_int_equal(boot_count, 0);
@@ -229,9 +244,12 @@ void test_call_reboot_rpc(UNUSED void** state) {
 
 void test_defaults(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
+    cstring_t cause = NULL;
     cstring_t reason = NULL;
+    amxc_string_t reason_str;
     amxc_var_t args;
     amxc_var_t ret;
+
 
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
@@ -244,31 +262,42 @@ void test_defaults(UNUSED void** state) {
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     _app_start(NULL, NULL, NULL);
-    amxut_bus_handle_events();
+    cause = get_last_cause();
     reason = get_last_reason();
+    assert_string_equal(cause, "RemoteReboot");
     assert_string_equal(reason, "Unknown");
+    free(cause);
     free(reason);
 
-    /* 2. process missing (needed by planned reboots) */
+    /* 2. Trigger a Remote reboot from TR069 */
     amxc_var_init(&ret);
     amxc_var_init(&args);
+    amxc_string_init(&reason_str, 0);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
-    amxc_var_add_key(cstring_t, &args, "Custom", "custom");
+    amxc_string_setf(&reason_str, REBOOT_REASON_INITIATED_BY_SOURCE, "WebUI");
+    amxc_var_add_key(cstring_t, &args, DM_REBOOT_INSTANCE_CAUSE_NAME, REBOOT_CAUSE_LOCAL_REBOOT);
+    amxc_var_add_key(cstring_t, &args, "Reason", amxc_string_get(&reason_str, 0));
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     _app_start(NULL, NULL, NULL);
     amxut_bus_handle_events();
+    cause = get_last_cause();
     reason = get_last_reason();
-    assert_string_equal(reason, "Planned reboot - initiated by \"\" - custom");
+
+    assert_string_equal(cause, "LocalReboot");
+    assert_string_equal(reason, "Initiated by WebUI");
+
+    amxc_string_clean(&reason_str);
     free(reason);
+    free(cause);
 }
 
 void test_factory_reset(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     uint32_t boot_count = 0;
     cstring_t reason = NULL;
+    cstring_t cause = NULL;
     amxc_var_t args;
     amxc_var_t ret;
 
@@ -276,19 +305,23 @@ void test_factory_reset(UNUSED void** state) {
     assert_non_null(intf_obj);
 
     /* 1. Check that we have clean slate */
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 0);
     assert_int_equal(get_reboot_count(), 0);
 
     /* 2. After app_start there should be 1 Factory reset entry. */
     _app_start(NULL, NULL, NULL);
     amxut_bus_handle_events();
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 1);
     assert_int_equal(get_reboot_last_index(), 1);
     assert_int_equal(get_reboot_count(), 1);
+    cause = get_last_cause();
     reason = get_last_reason();
-    assert_string_equal(reason, "Planned reboot - initiated by \"LocalFactoryReset\"");
+
+    assert_string_equal(cause, "LocalFactoryReset");
+    assert_string_equal(reason, "Initiated by Unknown");
+    free(cause);
     free(reason);
 
     /* 3. Perform FactoryReset and check again */
@@ -299,7 +332,7 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_clean(&ret);
     amxc_var_clean(&args);
     amxut_bus_handle_events();
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
 
     assert_int_equal(get_reboot_count(), 0);
     assert_int_equal(boot_count, 0);
@@ -308,9 +341,8 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_init(&args);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
-    amxc_var_add_key(cstring_t, &args, "Process", "LocalFactoryReset");
-    amxc_var_add_key(cstring_t, &args, "Custom", "RstMessage");
+    amxc_var_add_key(cstring_t, &args, DM_REBOOT_INSTANCE_CAUSE_NAME, REBOOT_CAUSE_LOCAL_FACTORY_RESET);
+    amxc_var_add_key(cstring_t, &args, "Reason", REBOOT_REASON_UNKNOWN);
 
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     _app_start(NULL, NULL, NULL);
@@ -319,18 +351,24 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_clean(&ret);
     amxut_bus_handle_events();
 
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 1);
     assert_int_equal(get_reboot_last_index(), 2);
     assert_int_equal(get_reboot_count(), 1);
+    cause = get_last_cause();
     reason = get_last_reason();
-    assert_string_equal(reason, "Planned reboot - initiated by \"LocalFactoryReset\" - RstMessage");
+
+    assert_string_equal(cause, "LocalFactoryReset");
+    assert_string_equal(reason, "Unknown");
+
+    free(cause);
     free(reason);
 }
 
 void test_random_reboot(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     uint32_t boot_count = 0;
+    cstring_t cause = NULL;
     cstring_t reason = NULL;
     /* 1. perform some 'reboots' (several calls to app_start) */
     _app_start(NULL, NULL, NULL);
@@ -340,10 +378,13 @@ void test_random_reboot(UNUSED void** state) {
     /* 2. Check that bootcount increases (reason Unknown) */
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
-    boot_count = amxd_object_get_value(uint32_t, intf_obj, "BootCount", NULL);
+    boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 3);
+    cause = get_last_cause();
     reason = get_last_reason();
+    assert_string_equal(cause, "LocalReboot");
     assert_string_equal(reason, "Unknown");
+    free(cause);
     free(reason);
 }
 
@@ -355,6 +396,7 @@ void test_reboot_files(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_string_t reason;
 
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
@@ -368,9 +410,8 @@ void test_reboot_files(UNUSED void** state) {
     amxc_var_init(&ret);
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
-    amxc_var_add_key(cstring_t, &args, "Process", "proc1");
-    amxc_var_add_key(cstring_t, &args, "Custom", "cust1");
+    amxc_var_add_key(cstring_t, &args, DM_REBOOT_INSTANCE_CAUSE_NAME, REBOOT_CAUSE_REMOTE_REBOOT);
+    amxc_var_add_key(cstring_t, &args, "Reason", REBOOT_REASON_OVERHEAT);
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -379,19 +420,21 @@ void test_reboot_files(UNUSED void** state) {
     assert_int_not_equal(access(rst_filename, F_OK), 0);
 
     /* 3. Call .reboot() with FactoryReset arg, check rst_filename existance */
+    amxc_string_init(&reason, 0);
+    amxc_string_setf(&reason, REBOOT_REASON_INITIATED_BY_SOURCE, "WebUI");
+
     amxc_var_init(&ret);
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Reason", "planned");
-    amxc_var_add_key(cstring_t, &args, "Process", "LocalFactoryReset");
-    amxc_var_add_key(cstring_t, &args, "Custom", "cust2");
+    amxc_var_add_key(cstring_t, &args, DM_REBOOT_INSTANCE_CAUSE_NAME, REBOOT_CAUSE_LOCAL_FACTORY_RESET);
+    amxc_var_add_key(cstring_t, &args, "Reason", amxc_string_get(&reason, 0));
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+    amxc_string_clean(&reason);
     amxut_bus_handle_events();
     assert_int_equal(access(rbt_filename, F_OK), 0);    // still exists
     assert_int_equal(access(rst_filename, F_OK), 0);
-
 
     /* 4. Ensure app_start removes everything */
     _app_start(NULL, NULL, NULL);
@@ -405,6 +448,7 @@ void test_reboot_overheat(UNUSED void** state) {
     amxd_object_t* intf_obj = NULL;
     amxd_object_t* temp_obj = NULL;
     amxc_var_t args;
+    reboot_info_t* reboot_info = NULL;
 
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
@@ -427,6 +471,12 @@ void test_reboot_overheat(UNUSED void** state) {
 
     /* 4. Ensure that rbt file is created */
     assert_int_equal(access(rbt_filename, F_OK), 0);
+
+    reboot_info = reboot_info_new();
+    reboot_file_parse(rbt_filename, reboot_info);
+    assert_string_equal(reboot_info_get_cause(reboot_info), REBOOT_CAUSE_LOCAL_REBOOT);
+    assert_string_equal(reboot_info_get_reason(reboot_info), REBOOT_REASON_OVERHEAT);
+    reboot_info_delete(reboot_info);
 
     /* 5. Emit an overheating off signal and try catching it */
     amxc_var_init(&args);

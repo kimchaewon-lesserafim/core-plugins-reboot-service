@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -80,14 +80,70 @@ extern "C"
 
 #define ME "reboot"
 
+
+#define DM_REBOOT_ROOT_PATH "Reboot."
+
+#define DM_REBOOT_MAX_REBOOT_ENTRIES_NAME "MaxRebootEntries"
+#define DM_REBOOT_BOOT_COUNT_NAME "BootCount"
+#define DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME "WatchdogBootCount"
+#define DM_REBOOT_CURRENT_BOOTCYCLE_NAME "CurrentBootCycle"
+#define DM_REBOOT_COLD_BOOT_COUNT_NAME "ColdBootCount"
+#define DM_REBOOT_WARM_BOOT_COUNT_NAME "WarmBootCount"
+
+#define DM_REBOOT_INSTANCE_TIMESTAMP_NAME "TimeStamp"
+#define DM_REBOOT_INSTANCE_CAUSE_NAME "Cause"
+#define DM_REBOOT_INSTANCE_REASON_NAME "Reason"
+#define DM_REBOOT_INSTANCE_FIRMWARE_UPDATED_NAME "FirmwareUpdated"
+
+#define REBOOT_CAUSE_LOCAL_REBOOT "LocalReboot"
+#define REBOOT_CAUSE_REMOTE_REBOOT "RemoteReboot"
+#define REBOOT_CAUSE_FACTORY_RESET "FactoryReset"
+#define REBOOT_CAUSE_LOCAL_FACTORY_RESET "LocalFactoryReset"
+#define REBOOT_CAUSE_REMOTE_FACTORY_RESET "RemoteFactoryReset"
+
+#define REBOOT_REASON_FIRMWARE_UPGRADE "Firmware Upgrade"
+#define REBOOT_REASON_FIRMWARE_DOWNGRADE "Firmware Downgrade"
+#define REBOOT_REASON_POWER_LOST "Power lost"
+#define REBOOT_REASON_OVERHEAT "Overheat"
+#define REBOOT_REASON_AUTOMATIC_PLANNED_REBOOT "Automatic planned reboot"
+#define REBOOT_REASON_USERSPACE_CRASH "Userspace crash in %s %s"                                // [process] [pid]
+#define REBOOT_REASON_KERNEL_CRASH "Kernel crash %s"                                            // [source]
+#define REBOOT_REASON_HARDWARE_WATCHDOG "Hardware watchdog %s"                                  // [source]
+#define REBOOT_REASON_CRASH_LOOP_PROTECTION_DETECTION "Crash loop Protection detected on %s %s" // [process] [pid]
+#define REBOOT_REASON_INITIATED_BY_SOURCE "Initiated by %s"                                     // [source]
+#define REBOOT_REASON_UNKNOWN "Unknown"
+
+#define REBOOT_REASON_SOURCE_UNKNOWN "Unknown"
+
+
+#define STR_EMPTY(_x) ((_x) == NULL || (_x)[0] == '\0')
+
+typedef struct _reboot_info reboot_info_t;
+
 amxd_dm_t* reboot_get_dm(void);
 amxo_parser_t* reboot_get_parser(void);
 amxb_bus_ctx_t* reboot_get_ctx(void);
-amxd_status_t reboot_json(amxc_var_t* args);
 const cstring_t reboot_get_vendor_prefix(void);
 int _reboot_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-void _app_start(const char* const event_name, const amxc_var_t* const event_data,
-                void* const priv);
+
+void _app_start(const char* const event_name, const amxc_var_t* const event_data, void* const priv);
+
+reboot_info_t* reboot_info_new(void);
+void reboot_info_delete(reboot_info_t* const reboot);
+int reboot_info_set_cause(reboot_info_t* const reboot, const char* cause);
+int reboot_info_set_reason(reboot_info_t* const reboot, const char* reason);
+int reboot_info_setf_reason(reboot_info_t* const reboot, const char* fmt, ...);
+const char* reboot_info_get_cause(const reboot_info_t* const reboot);
+const char* reboot_info_get_reason(const reboot_info_t* const reboot);
+bool reboot_info_is_firmware_update(const reboot_info_t* const reboot);
+int reboot_info_set_firmware_update(reboot_info_t* const reboot, bool is_firmware_update);
+
+amxd_status_t reboot_dm_add_entry(reboot_info_t* reboot_info);
+amxd_status_t reboot_dm_remove_all_reboots(amxd_object_t* object);
+amxd_status_t reboot_dm_remove_reboot(amxd_object_t* reboot);
+
+amxd_status_t reboot_file_save(const reboot_info_t* reboot_info);
+int reboot_file_parse(const cstring_t filename, reboot_info_t* const reboot_info);
 
 #ifdef __cplusplus
 }

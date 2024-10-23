@@ -96,7 +96,7 @@ int _reboot_main(int reason,
         SAH_TRACEZ_INFO(ME, "**************************************");
         reboot_dm = dm;
         reboot_parser = parser;
-        reboot_ctx = amxb_be_who_has("Reboot.");
+        reboot_ctx = amxb_be_who_has(DM_REBOOT_ROOT_PATH);
         break;
     case 1:     // STOP
         reboot_dm = NULL;

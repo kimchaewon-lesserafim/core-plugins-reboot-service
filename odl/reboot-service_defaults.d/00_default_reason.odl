@@ -1,0 +1,118 @@
+%populate {
+
+    object 'Reboot.${prefix_}Reasons' {
+        /**
+         * Reason: Reboot triggered as a result of a firmware upgrade.
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_FIRMWARE_UPGRADE') {
+            parameter Format = "Firmware Upgrade";
+        }
+
+        /**
+         * Reason: Reboot was triggered without clearing the configuration as a result of a firmware rollback
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_FIRMWARE_DOWNGRADE') {
+            parameter Format = "Firmware Downgrade";
+        }
+
+        /**
+         * Reason: Previous shutdown occurred due to a power loss on the RG
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_POWER_LOST') {
+            parameter Format = "Power lost";
+        }
+
+        /**
+         * Reason: Previous shutdown occurred due to overheat
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_OVERHEAT') {
+            parameter Format = "Overheat";
+        }
+
+        /**
+         * Reason: Reboot triggered due to the expiration of the Broadband Auto Reboot feature timer.
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_AUTOMATIC_PLANNED_REBOOT') {
+            parameter Format = "Automatic planned reboot";
+        }
+
+        /**
+         * Reason: User space crash, if [process name] [process pid] not provided process name will be Unknown and pid -1
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_USERSPACE_CRASH') {
+            parameter Format = "Userspace crash in %s %s";
+        }
+
+
+        /**
+         * Reason: Reboot triggered by a kernel crash. If no [source] is provided value will be Unknown.
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_KERNEL_CRASH') {
+            parameter Format = "Kernel crash %s";
+        }
+
+        /**
+         * Reason: Reboot triggered by a hardware watchdog . If no [source] is provided value will be Unknown.
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_HARDWARE_WATCHDOG') {
+            parameter Format = "Hardware watchdog %s";
+        }
+
+        /**
+         * Reason: Reboot triggered because a crash loop protection has been detected,
+         * if [process name] [process pid] not provided process name will be Unknown and pid -1.
+         *
+         * @note Should be used in conjunction with LocalReboot Cause.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_CRASH_LOOP_PROTECTION_DETECTION') {
+            parameter Format = "Crash loop Protection detected on %s %s";
+        }
+
+        /**
+         * Reason: Reboot explicitly done on purpose.
+         * if [source] not provided process name will be Unknown.
+         *
+         * @note Should be used in conjunction with LocalReboot, RemoteReboot, FactoryReset, RemoteFactoryReset.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_INITIATED_BY_SOURCE') {
+            parameter Format = "Initiated by %s";
+        }
+
+        /**
+         * Reason: Unknown
+         *
+         * @note Should be used in conjunction with LocalReboot, RemoteReboot, FactoryReset, RemoteFactoryReset.
+         * @version V2.18
+         */
+        instance add(Alias='REASON_UNKNOWN') {
+            parameter Format = "Unknown";
+        }
+
+    }
+}

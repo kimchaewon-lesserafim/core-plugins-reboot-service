@@ -61,275 +61,98 @@
 ****************************************************************************/
 
 #include "reboot.h"
+#include "reboot_temperature.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
-#include <yajl/yajl_gen.h>
 #include <amxc/amxc.h>
-#include <amxj/amxj_variant.h>
-#include <amxd/amxd_transaction.h>
-#define STR_EMPTY(_x) ((_x) == NULL || (_x)[0] == '\0')
 
-typedef struct {
-    const char* id;
-    const char* value;
-} reason_entry_t;
 
-static reason_entry_t reason_tab[] = {
-    {"unplanned", "Unplanned reboot - crash in \"%s\""},
-    {"watchdog", "H/W watchdog restart"},
-    {"overheated", "Overheated"},
-    {"planned", "Planned reboot - initiated by \"%s\""},
-    {"power", "Power lost"},
-    {"unknown", "Unknown"}
-};
-static size_t reason_tab_sz = sizeof(reason_tab) / sizeof(reason_tab[0]);
+// when cold boot reason is always "Power lost"
+static void reboot_info_overload_reason_on_cold_boot(amxd_object_t* reboot_root_object, reboot_info_t* const reboot_info) {
 
-static void reboot_get_reason_value(amxc_string_t* value, const cstring_t reasonID,
-                                    const cstring_t process, const cstring_t custom) {
-    const char* default_reason = "unknown";
-    amxc_string_t template;
-    size_t i = 0;
-
-    if(NULL == reasonID) {
-        reasonID = default_reason;
-    }
-
-    amxc_string_init(&template, 0);
-    for(i = 0; i < reason_tab_sz; i++) {
-        if(0 == strcmp(reason_tab[i].id, reasonID)) {
-            amxc_string_set(&template, reason_tab[i].value);
-            break;
-        }
-    }
-
-    if(-1 != amxc_string_search(&template, "%s", 0)) {
-        amxc_string_setf(value, amxc_string_get(&template, 0), (NULL == process) ? "" : process);
-    } else {
-        amxc_string_set(value, amxc_string_get(&template, 0));
-    }
-    if(NULL != custom) {
-        amxc_string_appendf(value, " - %s", custom);
-    }
-
-    amxc_string_clean(&template);
-
-    return;
-}
-
-static amxd_status_t reboot_add_instance(amxd_object_t* object, const cstring_t reason) {
-    amxd_status_t retval = amxd_status_unknown_error;
-    amxc_ts_t ts;
-    amxd_trans_t trans;
-
-    when_null(reason, exit);
-
-    amxc_ts_now(&ts);
-    amxc_ts_to_local(&ts);
-
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, NULL);
-    amxd_trans_set_value(amxc_ts_t, &trans, "TimeStamp", &ts);
-    amxd_trans_set_value(cstring_t, &trans, "BootReason", reason);
-    retval = amxd_trans_apply(&trans, reboot_get_dm());
-    amxd_trans_clean(&trans);
-exit:
-    return retval;
-}
-
-static amxd_status_t reboot_add_entry(const cstring_t reasonId,
-                                      const cstring_t process,
-                                      const cstring_t custom) {
-    amxd_status_t status = amxd_status_unknown_error;
-    uint32_t boot_count = 0;
-    uint32_t max_count = 0;
-    amxd_object_t* obj_template = NULL;
-    amxd_trans_t trans;
-    amxc_string_t reason_value;
-    amxc_string_t bootcycle_value;
     cstring_t bootcycle = NULL;
-    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
+    amxc_string_t bootcycle_value;
 
-    amxc_string_init(&reason_value, 0);
     amxc_string_init(&bootcycle_value, 0);
+    when_null(reboot_info, exit);
+    when_null(reboot_root_object, exit);
 
-    boot_count = amxd_object_get_value(uint32_t, object, "BootCount", NULL);
-    max_count = amxd_object_get_value(uint32_t, object, "MaxRebootEntries", NULL);
+    amxc_string_setf(&bootcycle_value, "%s" DM_REBOOT_CURRENT_BOOTCYCLE_NAME, reboot_get_vendor_prefix());
+    bootcycle = amxd_object_get_value(cstring_t, reboot_root_object, amxc_string_get(&bootcycle_value, 0), NULL);
+    when_null(bootcycle, exit);
 
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_set_value(uint32_t, &trans, "BootCount", boot_count + 1);
-
-    if((NULL != reasonId) &&
-       (0 == strcmp(reasonId, "watchdog"))) {
-        uint32_t watchdog_count = amxd_object_get_value(uint32_t, object,
-                                                        "WatchdogBootCount",
-                                                        NULL);
-        amxd_trans_set_value(uint32_t, &trans, "WatchdogBootCount",
-                             watchdog_count + 1);
+    if(0 == strcmp("Cold", bootcycle)) {
+        reboot_info_set_reason(reboot_info, REBOOT_REASON_POWER_LOST);
     }
-
-    amxc_string_setf(&bootcycle_value, "%sCurrentBootCycle", reboot_get_vendor_prefix());
-    bootcycle = amxd_object_get_value(cstring_t, object, amxc_string_get(&bootcycle_value, 0), NULL);
-    if(NULL != bootcycle) {
-        if(0 == strcmp("Cold", bootcycle)) {
-            uint32_t cold_boot_count = amxd_object_get_value(uint32_t, object, "ColdBootCount", NULL);
-
-            amxd_trans_set_value(uint32_t, &trans, "ColdBootCount", cold_boot_count + 1);
-            reasonId = "power"; // In case of cold boot reason id is always "power"
-        } else if(0 == strcmp("Warm", bootcycle)) {
-            uint32_t warm_boot_count = amxd_object_get_value(uint32_t, object, "WarmBootcount", NULL);
-
-            amxd_trans_set_value(uint32_t, &trans, "WarmBootcount", warm_boot_count + 1);
-        }
-    }
-
-    status = amxd_trans_apply(&trans, reboot_get_dm());
-    when_failed_trace(status, exit, ERROR, "Failed to update Reboot");
-
-    reboot_get_reason_value(&reason_value, reasonId, process, custom);
-
-    obj_template = amxd_object_get_child(object, "Reboot");
-    if(max_count == amxd_object_get_instance_count(obj_template)) {
-        amxd_object_t* obj = amxc_container_of(amxd_object_first_instance(obj_template),
-                                               amxd_object_t, it);
-        amxd_trans_t transaction;
-
-        amxd_trans_init(&transaction);
-        amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-        amxd_trans_select_object(&transaction, obj_template);
-        amxd_trans_del_inst(&transaction, amxd_object_get_index(obj), NULL);
-        status = amxd_trans_apply(&transaction, reboot_get_dm());
-        if(amxd_status_ok != status) {
-            SAH_TRACEZ_WARNING(ME, "Failed to remove the last reboot reason (id=%u)",
-                               amxd_object_get_index(obj));
-        }
-
-        amxd_trans_clean(&transaction);
-    }
-
-    status = reboot_add_instance(obj_template, amxc_string_get(&reason_value, 0));
 
 exit:
-    amxd_trans_clean(&trans);
-    amxc_string_clean(&reason_value);
     amxc_string_clean(&bootcycle_value);
     free(bootcycle);
-    return status;
-}
-
-static amxc_var_t* reboot_parse_json(const cstring_t filename) {
-    variant_json_t* reader = NULL;
-    amxc_var_t* data = NULL;
-    int fd = -1;
-
-    if(amxj_reader_new(&reader) != 0) {
-        SAH_TRACEZ_WARNING(ME, "Failed to create json file reader");
-        return NULL;
-    }
-    fd = open(filename, O_RDONLY);
-    if(fd == -1) {
-        SAH_TRACEZ_WARNING(ME, "Failed open file: %s", strerror(errno));
-        goto out;
-    }
-    amxj_read(reader, fd);
-    data = amxj_reader_result(reader);
-    close(fd);
-out:
-    if(reader) {
-        amxj_reader_delete(&reader);
-    }
-
-    return data;
-}
-
-static void handle_overheat(UNUSED const char* const event_name,
-                            UNUSED const amxc_var_t* const event_data,
-                            UNUSED void* const priv) {
-    bool oh_status = GET_BOOL(event_data, "Status");
-    amxc_var_t* args = NULL;
-    const cstring_t filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
-
-    if(oh_status) {
-        amxc_var_new(&args);
-        amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
-        amxc_var_add_key(cstring_t, args, "Reason", "overheated");
-        reboot_json(args);
-        amxc_var_delete(&args);
-    } else if(!STR_EMPTY(filename) && (access(filename, F_OK) == 0)) {
-        const cstring_t reasonId = NULL;
-        args = reboot_parse_json(filename);
-        if(args != NULL) {
-            reasonId = GET_CHAR(args, "Reason");
-            if(!STR_EMPTY(reasonId) && (strcmp(reasonId, "overheated") == 0)) {
-                remove(filename);
-            }
-            amxc_var_delete(&args);
-        }
-    }
-}
-
-static void subscribe_temperature_alarm(amxb_bus_ctx_t* temp_ctx) {
-    int rv = -1;
-
-    when_null_trace(temp_ctx, exit, ERROR, "No TemperatureStatus bus context found");
-    SAH_TRACEZ_INFO(ME, "TemperatureStatus object available, subscribe temperature alarm");
-    rv = amxb_subscribe(temp_ctx, "TemperatureStatus.", "notification == 'HighTemperatureAlarm!'", handle_overheat, NULL);
-    if(rv != 0) {
-        SAH_TRACEZ_ERROR(ME, "TemperatureStatus subscribription failed");
-    }
-exit:
     return;
 }
 
-static void subscribe_temperature_alarm_cb(UNUSED const char* signame,
-                                           UNUSED const amxc_var_t* const data,
-                                           UNUSED void* const priv) {
+static void reboot_info_fill_is_firmware_update(amxd_object_t* reboot_root_object, reboot_info_t* const reboot_info) {
+    const char* reason = NULL;
 
-    subscribe_temperature_alarm(amxb_be_who_has("TemperatureStatus."));
+    when_null(reboot_root_object, exit);
+
+    reason = reboot_info_get_reason(reboot_info);
+    if((NULL != reason) && (0 == strncmp(reason, REBOOT_REASON_FIRMWARE_UPGRADE, strlen(REBOOT_REASON_FIRMWARE_UPGRADE)))) {
+        reboot_info_set_firmware_update(reboot_info, true);
+    }
+exit:
+    return;
 }
 
 void _app_start(UNUSED const char* const event_name,
                 UNUSED const amxc_var_t* const event_data,
                 UNUSED void* const priv) {
-    const cstring_t reasonId = "unknown";
-    const cstring_t process = NULL;
-    const cstring_t custom = NULL;
-    amxc_var_t* args = NULL;
+
+    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), DM_REBOOT_ROOT_PATH);
     const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
     const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
     const cstring_t filename = rbt_filename;
-    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), "Reboot.");
-    uint32_t boot_count = amxd_object_get_value(uint32_t, object, "BootCount", NULL);
-    amxb_bus_ctx_t* temp_ctx = amxb_be_who_has("TemperatureStatus.");
+    uint32_t boot_count = amxd_object_get_value(uint32_t, object, DM_REBOOT_BOOT_COUNT_NAME, NULL);
+    reboot_info_t* reboot_info = reboot_info_new();
 
+    when_null_trace(reboot_info, exit, ERROR, "Reboot failed to allocate reboot info")
+
+    if(reboot_temperature_monitoring_init() != 0) {
+        SAH_TRACEZ_WARNING(ME, "Reboot fails to monitor temperature");
+    }
+
+    // Manage the first boot, especially in cases where the persistent memory has been flushed (e.g '/cfg')
     if((boot_count == 0) && (filename != NULL) && (access(filename, F_OK) != 0)) {
-        reasonId = "planned";
-        process = "LocalFactoryReset";
+        reboot_info_set_cause(reboot_info, REBOOT_CAUSE_LOCAL_FACTORY_RESET);
+        reboot_info_setf_reason(reboot_info, REBOOT_REASON_INITIATED_BY_SOURCE, REBOOT_REASON_SOURCE_UNKNOWN);
+        // Try to use a file stored in persistent memory that is not flushed (not affected by factory reset, e.g., /perm)
         filename = rst_filename;
     }
-    if(STR_EMPTY(filename)) {
+
+    // Parse the stored reboot file
+    if(!STR_EMPTY(filename)) {
+        reboot_file_parse(filename, reboot_info);
+    } else {
         SAH_TRACEZ_WARNING(ME, "Reboot filename missing from config");
-        return;
     }
-    args = reboot_parse_json(filename);
-    if(args != NULL) {
-        reasonId = GET_CHAR(args, "Reason");
-        process = GET_CHAR(args, "Process");
-        custom = GET_CHAR(args, "Custom");
-        remove(filename);
+
+    // Fetch data model information and, based on that, fill or overwrite the reboot info object
+    reboot_info_fill_is_firmware_update(object, reboot_info);
+    reboot_info_overload_reason_on_cold_boot(object, reboot_info);
+
+    // Update the data model according to the reboot info object, including the Reboot and Reboot.Reboot.{i} object list
+    if(reboot_dm_add_entry(reboot_info) != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add reboot instance(cause = %s / reason = %s)",
+                         reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
+    } else {
+        SAH_TRACEZ_INFO(ME, "Reboot instance(cause = %s / reason = %s) added",
+                        reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
     }
-    reboot_add_entry(reasonId, process, custom);
-    if(args != NULL) {
-        amxc_var_delete(&args);
-    }
-    /* Always remove all reason files */
+
+exit:
     if((rst_filename != NULL) && (access(rst_filename, F_OK) == 0)) {
         remove(rst_filename);
     }
@@ -337,17 +160,5 @@ void _app_start(UNUSED const char* const event_name,
         remove(rbt_filename);
     }
 
-    if(temp_ctx == NULL) {
-        int rv = -1;
-
-        SAH_TRACEZ_INFO(ME, "TemperatureStatus object isn't available, wait for it");
-        amxb_wait_for_object("TemperatureStatus.");
-
-        rv = amxp_slot_connect_filtered(NULL, "^wait:TemperatureStatus\\.$", NULL, subscribe_temperature_alarm_cb, NULL);
-        if(rv != 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to wait for TemperatureStatus to be available");
-        }
-    } else {
-        subscribe_temperature_alarm(temp_ctx);
-    }
+    reboot_info_delete(reboot_info);
 }
