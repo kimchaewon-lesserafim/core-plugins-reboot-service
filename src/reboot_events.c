@@ -107,11 +107,7 @@ exit:
     return;
 }
 
-void _app_start(UNUSED const char* const event_name,
-                UNUSED const amxc_var_t* const event_data,
-                UNUSED void* const priv) {
-
-    amxd_object_t* object = amxd_dm_findf(reboot_get_dm(), DM_REBOOT_ROOT_PATH);
+void add_newentry(amxd_object_t* object) {
     const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
     const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
     const cstring_t filename = rbt_filename;

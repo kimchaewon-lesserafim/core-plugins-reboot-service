@@ -117,3 +117,11 @@ amxd_status_t _Reboot_Remove(amxd_object_t* reboot, UNUSED amxd_function_t* func
                              UNUSED amxc_var_t* ret) {
     return reboot_dm_remove_reboot(reboot);
 }
+
+amxd_status_t _AddNewEntry(amxd_object_t* reboot,
+                           UNUSED amxd_function_t* func,
+                           UNUSED amxc_var_t* args,
+                           UNUSED amxc_var_t* ret) {
+    add_newentry(reboot);
+    return amxd_status_ok;
+}

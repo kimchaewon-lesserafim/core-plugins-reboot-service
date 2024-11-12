@@ -11,6 +11,14 @@
         }
 
         /**
+         * This function is called to parse the json file that includes a the
+         * information regarding the new reboot entry and actually adds it to
+         * the datamodel
+         * @version V1.0
+         */
+        %protected void AddNewEntry();
+
+        /**
          * Add a new Reboot.Reboot. instance at next startup
          *
          * @note This RPC does not perform the reboot; it only stores information in a persistent file, which will be processed at the next startup to populate the Reboot data model.

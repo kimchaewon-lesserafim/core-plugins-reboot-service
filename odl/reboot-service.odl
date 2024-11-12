@@ -38,8 +38,9 @@
     };
 
     pcm_svc_config = {
-	    "Objects" = "Reboot",
-	    "BackupFiles" = "reboot-service"
+        "Objects" = "Reboot",
+        "BackupFiles" = "reboot-service",
+        "PostExport" = "AddNewEntry"
     };
 
     // main files
@@ -59,9 +60,4 @@ include "${definition_file}";
 
 %define {
     entry-point reboot-service.reboot_main;
-}
-
-// NOTE: It is important to call app_start() AFTER pcm restore is done
-%populate {
-    on event "app:start" call app_start;
 }

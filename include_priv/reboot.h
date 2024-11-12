@@ -126,8 +126,7 @@ amxb_bus_ctx_t* reboot_get_ctx(void);
 const cstring_t reboot_get_vendor_prefix(void);
 int _reboot_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
-void _app_start(const char* const event_name, const amxc_var_t* const event_data, void* const priv);
-
+void add_newentry(amxd_object_t* object);
 reboot_info_t* reboot_info_new(void);
 void reboot_info_delete(reboot_info_t* const reboot);
 int reboot_info_set_cause(reboot_info_t* const reboot, const char* cause);
@@ -144,7 +143,6 @@ amxd_status_t reboot_dm_remove_reboot(amxd_object_t* reboot);
 
 amxd_status_t reboot_file_save(const reboot_info_t* reboot_info);
 int reboot_file_parse(const cstring_t filename, reboot_info_t* const reboot_info);
-
 #ifdef __cplusplus
 }
 #endif

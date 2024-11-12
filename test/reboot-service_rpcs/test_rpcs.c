@@ -208,7 +208,7 @@ void test_call_reboot_rpc(UNUSED void** state) {
         amxc_var_add_key(cstring_t, &args, "Reason", amxc_string_get(&reason_str, 0));
 
         assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
-        _app_start(NULL, NULL, NULL);
+        _AddNewEntry(intf_obj, NULL, NULL, NULL);
 
         amxc_var_clean(&args);
         amxc_var_clean(&ret);
@@ -261,7 +261,7 @@ void test_defaults(UNUSED void** state) {
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
     cause = get_last_cause();
     reason = get_last_reason();
     assert_string_equal(cause, "RemoteReboot");
@@ -280,7 +280,7 @@ void test_defaults(UNUSED void** state) {
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
     amxut_bus_handle_events();
     cause = get_last_cause();
     reason = get_last_reason();
@@ -310,7 +310,7 @@ void test_factory_reset(UNUSED void** state) {
     assert_int_equal(get_reboot_count(), 0);
 
     /* 2. After app_start there should be 1 Factory reset entry. */
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
     amxut_bus_handle_events();
     boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 1);
@@ -345,7 +345,7 @@ void test_factory_reset(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &args, "Reason", REBOOT_REASON_UNKNOWN);
 
     assert_int_equal(amxd_object_invoke_function(intf_obj, "reboot", &args, &ret), amxd_status_ok);
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -371,13 +371,13 @@ void test_random_reboot(UNUSED void** state) {
     cstring_t cause = NULL;
     cstring_t reason = NULL;
     /* 1. perform some 'reboots' (several calls to app_start) */
-    _app_start(NULL, NULL, NULL);
-    _app_start(NULL, NULL, NULL);
-    _app_start(NULL, NULL, NULL);
-
-    /* 2. Check that bootcount increases (reason Unknown) */
     intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
     assert_non_null(intf_obj);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
+
+    /* 2. Check that bootcount increases (reason Unknown) */
     boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
     assert_int_equal(boot_count, 3);
     cause = get_last_cause();
@@ -437,7 +437,7 @@ void test_reboot_files(UNUSED void** state) {
     assert_int_equal(access(rst_filename, F_OK), 0);
 
     /* 4. Ensure app_start removes everything */
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
     assert_int_not_equal(access(rbt_filename, F_OK), 0);
     assert_int_not_equal(access(rst_filename, F_OK), 0);
 }
@@ -459,7 +459,7 @@ void test_reboot_overheat(UNUSED void** state) {
     assert_int_not_equal(access(rbt_filename, F_OK), 0);
 
     /* 2. Start reboot-service */
-    _app_start(NULL, NULL, NULL);
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
 
     /* 3. Emit an overheating on signal  and try catching it */
     amxc_var_init(&args);
