@@ -1,3 +1,9 @@
+reboot-service (1.0.0) unstable; urgency=medium
+
+  * - [prpl][reboot-service] Implement TR-181 2.18 Rename parameters/functions (break compatibility)
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Dec 2024 11:50:21 +0000
+
 reboot-service (0.3.2) unstable; urgency=medium
 
   * [reboot-service] Some descriptions in the odl files do not reflect on the plugin's functionality
