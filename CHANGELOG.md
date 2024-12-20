@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.1 - 2024-12-20(11:56:20 +0000)
+
+### Fixes
+
+- Reboot data model is not upgrade persistent
+
 ## Release v1.0.0 - 2024-12-10(11:50:21 +0000)
 
 ### Other

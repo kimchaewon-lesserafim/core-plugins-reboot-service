@@ -1,3 +1,9 @@
+reboot-service (1.0.1) unstable; urgency=medium
+
+  * Reboot data model is not upgrade persistent
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 20 Dec 2024 11:56:20 +0000
+
 reboot-service (1.0.0) unstable; urgency=medium
 
   * - [prpl][reboot-service] Implement TR-181 2.18 Rename parameters/functions (break compatibility)
