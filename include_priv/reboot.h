@@ -123,6 +123,7 @@ typedef struct _reboot_info reboot_info_t;
 amxd_dm_t* reboot_get_dm(void);
 amxo_parser_t* reboot_get_parser(void);
 amxb_bus_ctx_t* reboot_get_ctx(void);
+amxc_var_t* reboot_get_config(void);
 const cstring_t reboot_get_vendor_prefix(void);
 int _reboot_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
