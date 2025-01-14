@@ -45,6 +45,9 @@
     definition_file = "${name}_definition.odl";
     rbt_reason_file = "/cfg/reboot_reason.json";
     rst_reason_file = "/perm/freset_reason.json";
+    mod-dir = "/usr/lib/amx/${name}/modules";
+    mod-name = "mod-watchdog-sysfs";
+    mod-wd-device = "watchdog0";
 }
 
 import "${name}.so" as "${name}";
