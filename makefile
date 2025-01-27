@@ -63,9 +63,6 @@ changelog:
 
 doc:
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_definition.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_mapping.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_caps.odl)
 
 	mkdir -p output/xml
 	mkdir -p output/html
