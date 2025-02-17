@@ -5,7 +5,7 @@
          * Array that stores available reasons.
          * @version V2.18
          */
-        %persistent object '${prefix_}Reasons'[] {
+        %persistent object '${global_vendor_prefix_}Reasons'[] {
             %unique %key %persistent string Alias;
             %persistent string Format;
         }
@@ -67,7 +67,7 @@
         * A warm boot occurs for all other boot sequences.
         * @version V2.18
         */
-        %read-only string '${prefix_}CurrentBootCycle'  {
+        %read-only string '${global_vendor_prefix_}CurrentBootCycle'  {
             on action validate call check_enum ["", "Warm", "Cold"];
         }
 
@@ -132,7 +132,7 @@
 
             /**
              * The reason of the boot (e.g. Firmware ppgrade, Firmware downgrade …).
-             * See '${prefix_}REASON_[...]'.
+             * See '${global_vendor_prefix_}REASON_[...]'.
              * @version V2.18
              */
             %persistent %read-only string Reason {
