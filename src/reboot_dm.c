@@ -117,7 +117,7 @@ amxd_status_t reboot_dm_add_entry(reboot_info_t* reboot_info) {
     reason = reboot_info_get_reason(reboot_info);
 
     if((NULL != reason)
-       && (0 == strncmp(reason, REBOOT_REASON_HARDWARE_WATCHDOG, strlen(REBOOT_REASON_HARDWARE_WATCHDOG) - 3))) {
+       && (0 == strncmp(reason, HARDWARE_WATCHDOG, strlen(HARDWARE_WATCHDOG)))) {
         uint32_t watchdog_count = amxd_object_get_value(uint32_t, object, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, NULL);
 
         amxd_trans_set_value(uint32_t, &trans, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, watchdog_count + 1);

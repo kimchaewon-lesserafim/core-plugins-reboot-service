@@ -101,16 +101,31 @@ extern "C"
 #define REBOOT_CAUSE_LOCAL_FACTORY_RESET "LocalFactoryReset"
 #define REBOOT_CAUSE_REMOTE_FACTORY_RESET "RemoteFactoryReset"
 
-#define REBOOT_REASON_FIRMWARE_UPGRADE "Firmware Upgrade"
-#define REBOOT_REASON_FIRMWARE_DOWNGRADE "Firmware Downgrade"
+#define FIRMWARE_UPGRADE "Firmware Upgrade"
+#define REBOOT_REASON_FIRMWARE_UPGRADE FIRMWARE_UPGRADE " by %s"
+
+#define FIRMWARE_DOWNGRADE "Firmware Downgrade"
+#define REBOOT_REASON_FIRMWARE_DOWNGRADE FIRMWARE_DOWNGRADE " by %s"
+
 #define REBOOT_REASON_POWER_LOST "Power lost"
 #define REBOOT_REASON_OVERHEAT "Overheat"
 #define REBOOT_REASON_AUTOMATIC_PLANNED_REBOOT "Automatic planned reboot"
-#define REBOOT_REASON_USERSPACE_CRASH "Userspace crash in %s %s"                                // [process] [pid]
-#define REBOOT_REASON_KERNEL_CRASH "Kernel crash %s"                                            // [source]
-#define REBOOT_REASON_HARDWARE_WATCHDOG "Hardware watchdog %s"                                  // [source]
-#define REBOOT_REASON_CRASH_LOOP_PROTECTION_DETECTION "Crash loop Protection detected on %s %s" // [process] [pid]
-#define REBOOT_REASON_INITIATED_BY_SOURCE "Initiated by %s"                                     // [source]
+
+#define USERSPACE_CRASH "Userspace crash"
+#define REBOOT_REASON_USERSPACE_CRASH USERSPACE_CRASH  " in %s %s"                                // [process] [pid]
+
+#define KERNEL_CRASH "Userspace crash"
+#define REBOOT_REASON_KERNEL_CRASH KERNEL_CRASH " %s"                                             // [source]
+
+#define HARDWARE_WATCHDOG "Hardware watchdog"
+#define REBOOT_REASON_HARDWARE_WATCHDOG HARDWARE_WATCHDOG " %s"                                    // [source]
+
+#define CRASH_LOOP_PROTECTION_DETECTION "Crash loop Protection detected"
+#define REBOOT_REASON_CRASH_LOOP_PROTECTION_DETECTION  CRASH_LOOP_PROTECTION_DETECTION " on %s %s" // [process] [pid]
+
+#define INITIATED "Initiated"
+#define REBOOT_REASON_INITIATED_BY_SOURCE INITIATED " by %s"                                       // [source]
+
 #define REBOOT_REASON_UNKNOWN "Unknown"
 
 #define REBOOT_REASON_SOURCE_UNKNOWN "Unknown"

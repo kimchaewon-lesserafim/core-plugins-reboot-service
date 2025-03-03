@@ -3,22 +3,24 @@
     object 'Reboot.${prefix_}Reasons' {
         /**
          * Reason: Reboot triggered as a result of a firmware upgrade.
+         * If no [source] is provided value will be Unknown.
          *
-         * @note Should be used in conjunction with LocalReboot Cause.
+         * @note Should be used in conjunction with LocalReboot or RemoteReboot  Cause.
          * @version V2.18
          */
         instance add(Alias='REASON_FIRMWARE_UPGRADE') {
-            parameter Format = "Firmware Upgrade";
+            parameter Format = "Firmware Upgrade %s";
         }
 
         /**
          * Reason: Reboot was triggered without clearing the configuration as a result of a firmware rollback
+         * If no [source] is provided value will be Unknown.
          *
-         * @note Should be used in conjunction with LocalReboot Cause.
+         * @note Should be used in conjunction  with LocalReboot or RemoteReboot  Cause.
          * @version V2.18
          */
         instance add(Alias='REASON_FIRMWARE_DOWNGRADE') {
-            parameter Format = "Firmware Downgrade";
+            parameter Format = "Firmware Downgrade %s";
         }
 
         /**

@@ -100,7 +100,7 @@ static void reboot_info_fill_is_firmware_update(amxd_object_t* reboot_root_objec
     when_null(reboot_root_object, exit);
 
     reason = reboot_info_get_reason(reboot_info);
-    if((NULL != reason) && (0 == strncmp(reason, REBOOT_REASON_FIRMWARE_UPGRADE, strlen(REBOOT_REASON_FIRMWARE_UPGRADE)))) {
+    if((NULL != reason) && (0 == strncmp(reason, FIRMWARE_UPGRADE, strlen(FIRMWARE_UPGRADE)))) {
         reboot_info_set_firmware_update(reboot_info, true);
     }
 exit:
