@@ -178,8 +178,6 @@ amxd_status_t reboot_dm_remove_all_reboots(amxd_object_t* object) {
 
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
-    amxd_trans_set_value(uint32_t, &trans, DM_REBOOT_BOOT_COUNT_NAME, 0);
-    amxd_trans_set_value(uint32_t, &trans, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, 0);
     obj_history = amxd_object_get_child(object, "Reboot");
     amxd_trans_select_object(&trans, obj_history);
     amxd_object_for_each(instance, it, obj_history) {

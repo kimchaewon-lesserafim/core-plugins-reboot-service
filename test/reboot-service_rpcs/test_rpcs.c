@@ -238,8 +238,8 @@ void test_call_reboot_rpc(UNUSED void** state) {
     wd_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_WATCHDOG_BOOT_COUNT_NAME, NULL);
 
     assert_int_equal(get_reboot_count(), 0);
-    assert_int_equal(boot_count, 0);
-    assert_int_equal(wd_count, 0);
+    assert_int_equal(boot_count, 12);
+    assert_int_equal(wd_count, 12);
 }
 
 void test_defaults(UNUSED void** state) {
@@ -335,7 +335,7 @@ void test_factory_reset(UNUSED void** state) {
     boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
 
     assert_int_equal(get_reboot_count(), 0);
-    assert_int_equal(boot_count, 0);
+    assert_int_equal(boot_count, 1);
 
     amxc_var_init(&ret);
     amxc_var_init(&args);
@@ -352,13 +352,13 @@ void test_factory_reset(UNUSED void** state) {
     amxut_bus_handle_events();
 
     boot_count = amxd_object_get_value(uint32_t, intf_obj, DM_REBOOT_BOOT_COUNT_NAME, NULL);
-    assert_int_equal(boot_count, 1);
+    assert_int_equal(boot_count, 2);
     assert_int_equal(get_reboot_last_index(), 2);
     assert_int_equal(get_reboot_count(), 1);
     cause = get_last_cause();
     reason = get_last_reason();
 
-    assert_string_equal(cause, "LocalFactoryReset");
+    assert_string_equal(cause, "LocalReboot");
     assert_string_equal(reason, "Unknown");
 
     free(cause);
