@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.2 - 2025-03-13(14:10:32 +0000)
+
+### Other
+
+- adapt synt to prpl-foundation
+- [Reboot-service] UTC dates should be used in all the plugin
+
 ## Release v1.0.1 - 2024-12-20(11:56:20 +0000)
 
 ### Fixes

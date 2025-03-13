@@ -1,3 +1,10 @@
+reboot-service (1.0.2) unstable; urgency=medium
+
+  * adapt synt to prpl-foundation
+  * [Reboot-service] UTC dates should be used in all the plugin
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 13 Mar 2025 14:10:33 +0000
+
 reboot-service (1.0.1) unstable; urgency=medium
 
   * Reboot data model is not upgrade persistent
