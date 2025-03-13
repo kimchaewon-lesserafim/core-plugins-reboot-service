@@ -78,7 +78,6 @@ static amxd_status_t reboot_dm_add_instance(amxd_object_t* object, const reboot_
 
     when_null(reboot_info, exit);
     amxc_ts_now(&ts);
-    amxc_ts_to_local(&ts);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
     amxd_trans_add_inst(&trans, 0, NULL);

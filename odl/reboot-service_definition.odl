@@ -105,7 +105,7 @@
 
             /**
              * Boot date
-             * The time when the reboot occurred.
+             * The time when the reboot occurred in UTC format.
              * @version V2.18
              */
             %persistent %read-only datetime TimeStamp {
