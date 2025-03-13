@@ -1,6 +1,6 @@
 %populate {
 
-    object 'Reboot.${prefix_}Reasons' {
+    object 'Reboot.${global_vendor_prefix_}Reasons' {
         /**
          * Reason: Reboot triggered as a result of a firmware upgrade.
          * If no [source] is provided value will be Unknown.
