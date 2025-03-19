@@ -22,11 +22,13 @@ endef
 all:
 	$(MAKE) -C src all
 	$(MAKE) -C odl all
+	$(MAKE) -C mod-watchdog-sysfs/src all
 
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C test clean
 	$(MAKE) -C odl clean
+	$(MAKE) -C mod-watchdog-sysfs/src clean
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
@@ -36,6 +38,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-deviceinfo-reboots_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-watchdog-sysfs.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-watchdog-sysfs.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
@@ -49,6 +52,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-deviceinfo-reboots_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-watchdog-sysfs.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-watchdog-sysfs.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
@@ -76,6 +80,7 @@ doc:
 
 test:
 	$(MAKE) -C test run
+	$(MAKE) -C mod-watchdog-sysfs/test run
 	$(MAKE) -C test coverage
 
 .PHONY: all clean changelog install package doc test
