@@ -1,3 +1,10 @@
+reboot-service (1.0.3) unstable; urgency=medium
+
+  * [Reboot] Some cases of Reboot have incorrect reason set "Initiated by Unknown"
+  * [Reboot service] wrongly updated when firmware upgrade done via Webui and TR-069
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Mar 2025 14:08:11 +0000
+
 reboot-service (1.0.2) unstable; urgency=medium
 
   * adapt synt to prpl-foundation
