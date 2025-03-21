@@ -1,3 +1,9 @@
+reboot-service (1.1.0) unstable; urgency=medium
+
+  * Replace X_PRPL-COM by X_PRPLWARE-COM
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 21 Mar 2025 14:16:52 +0000
+
 reboot-service (1.0.3) unstable; urgency=medium
 
   * [Reboot] Some cases of Reboot have incorrect reason set "Initiated by Unknown"
