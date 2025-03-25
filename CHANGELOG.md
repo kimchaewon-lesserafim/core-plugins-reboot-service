@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.0 - 2025-03-25(14:07:17 +0000)
+
+### New
+
+- [reboot-service] add a module so reboot service can handle watchdog reboot
+
 ## Release v1.1.0 - 2025-03-21(14:16:52 +0000)
 
 ### Other

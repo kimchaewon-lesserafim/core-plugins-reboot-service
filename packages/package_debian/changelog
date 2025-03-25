@@ -1,3 +1,9 @@
+reboot-service (1.2.0) unstable; urgency=medium
+
+  * [reboot-service] add a module so reboot service can handle watchdog reboot
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 25 Mar 2025 14:07:17 +0000
+
 reboot-service (1.1.0) unstable; urgency=medium
 
   * Replace X_PRPL-COM by X_PRPLWARE-COM
