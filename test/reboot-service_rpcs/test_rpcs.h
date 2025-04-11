@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,4 +72,5 @@ void test_factory_reset(void** state);
 void test_random_reboot(void** state);
 void test_reboot_files(void** state);
 void test_reboot_overheat(void** state);
+void test_reboot_ntp_synchronized(void** state);
 #endif

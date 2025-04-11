@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,6 +72,7 @@
 struct _reboot_info {
     char* cause;
     char* reason;
+    amxc_ts_t timestamp;
     bool is_firmware_update;
 };
 
@@ -79,6 +80,7 @@ reboot_info_t* reboot_info_new(void) {
     reboot_info_t* reboot = (reboot_info_t*) malloc(sizeof(reboot_info_t));
 
     when_null(reboot, exit);
+    memset(&reboot->timestamp, 0, sizeof(reboot->timestamp));
     reboot->is_firmware_update = false;
     reboot->cause = strdup(REBOOT_CAUSE_LOCAL_REBOOT);
     when_null(reboot->cause, exit);
@@ -133,6 +135,18 @@ exit:
     return ret;
 }
 
+int reboot_info_set_timestamp(reboot_info_t* const reboot, const amxc_ts_t* const timestamp) {
+    int ret = -1;
+
+    when_null(reboot, exit);
+    when_null(timestamp, exit);
+
+    reboot->timestamp = *timestamp;
+    ret = 0;
+exit:
+    return ret;
+}
+
 int reboot_info_setf_reason(reboot_info_t* const reboot, const char* fmt, ...) {
     int ret = -1;
     static char new_reason[REASON_MAX_LEN];
@@ -164,4 +178,8 @@ const char* reboot_info_get_cause(const reboot_info_t* const reboot) {
 
 const char* reboot_info_get_reason(const reboot_info_t* const reboot) {
     return reboot != NULL ? reboot->reason : NULL;
+}
+
+const amxc_ts_t* reboot_info_get_timestamp(const reboot_info_t* const reboot) {
+    return &reboot->timestamp;
 }

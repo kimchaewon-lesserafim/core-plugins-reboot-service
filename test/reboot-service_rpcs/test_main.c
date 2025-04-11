@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -76,6 +76,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_random_reboot, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_reboot_files, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_reboot_overheat, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_reboot_ntp_synchronized, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

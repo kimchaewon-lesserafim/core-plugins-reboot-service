@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -145,17 +145,20 @@ int _reboot_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 void add_newentry(amxd_object_t* object);
 reboot_info_t* reboot_info_new(void);
 void reboot_info_delete(reboot_info_t* const reboot);
+int reboot_info_set_timestamp(reboot_info_t* const reboot, const amxc_ts_t* const timestamp);
 int reboot_info_set_cause(reboot_info_t* const reboot, const char* cause);
 int reboot_info_set_reason(reboot_info_t* const reboot, const char* reason);
 int reboot_info_setf_reason(reboot_info_t* const reboot, const char* fmt, ...);
 const char* reboot_info_get_cause(const reboot_info_t* const reboot);
 const char* reboot_info_get_reason(const reboot_info_t* const reboot);
+const amxc_ts_t* reboot_info_get_timestamp(const reboot_info_t* const reboot);
 bool reboot_info_is_firmware_update(const reboot_info_t* const reboot);
 int reboot_info_set_firmware_update(reboot_info_t* const reboot, bool is_firmware_update);
 
 amxd_status_t reboot_dm_add_entry(reboot_info_t* reboot_info);
 amxd_status_t reboot_dm_remove_all_reboots(amxd_object_t* object);
 amxd_status_t reboot_dm_remove_reboot(amxd_object_t* reboot);
+amxd_status_t reboot_dm_update_last_entry_timestamp(double offset);
 
 amxd_status_t reboot_file_save(const reboot_info_t* reboot_info);
 int reboot_file_parse(const cstring_t filename, reboot_info_t* const reboot_info);

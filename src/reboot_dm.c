@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -64,24 +64,24 @@
 #include "reboot_temperature.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
+#include <stdio.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <time.h>
 #include <amxc/amxc.h>
 #include <amxd/amxd_transaction.h>
 
 static amxd_status_t reboot_dm_add_instance(amxd_object_t* object, const reboot_info_t* reboot_info) {
     amxd_status_t retval = amxd_status_unknown_error;
-    amxc_ts_t ts;
     amxd_trans_t trans;
     amxd_trans_init(&trans);
 
     when_null(reboot_info, exit);
-    amxc_ts_now(&ts);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
     amxd_trans_add_inst(&trans, 0, NULL);
-    amxd_trans_set_value(amxc_ts_t, &trans, DM_REBOOT_INSTANCE_TIMESTAMP_NAME, &ts);
+    amxd_trans_set_value(amxc_ts_t, &trans, DM_REBOOT_INSTANCE_TIMESTAMP_NAME, reboot_info_get_timestamp(reboot_info));
     amxd_trans_set_value(cstring_t, &trans, DM_REBOOT_INSTANCE_CAUSE_NAME, reboot_info_get_cause(reboot_info));
     amxd_trans_set_value(cstring_t, &trans, DM_REBOOT_INSTANCE_REASON_NAME, reboot_info_get_reason(reboot_info));
     amxd_trans_set_value(bool, &trans, DM_REBOOT_INSTANCE_FIRMWARE_UPDATED_NAME, reboot_info_is_firmware_update(reboot_info));
@@ -198,5 +198,73 @@ amxd_status_t reboot_dm_remove_reboot(amxd_object_t* reboot) {
     amxd_object_delete(&reboot);
 
 exit:
+    return ret_status;
+}
+
+static amxc_ts_t subtract_offset(const amxc_ts_t ts, double offset) {
+    amxc_ts_t result = ts;
+
+    int64_t seconds = (int64_t) offset;
+    int32_t nanoseconds = (int32_t) ((offset - seconds) * 1e9);
+
+    result.sec -= seconds;
+    result.nsec -= nanoseconds;
+
+    if(result.nsec < 0) {
+        result.nsec += 1e9;
+        result.sec--;
+    }
+
+    return result;
+}
+
+amxd_status_t reboot_dm_update_last_entry_timestamp(double offset) {
+    char updated_ts_str[40];
+    char stored_ts_str[40];
+    uint32_t boot_count = 0;
+    amxc_llist_it_t* last_it = NULL;
+    amxd_object_t* object = NULL;
+    amxd_object_t* obj_template = NULL;
+    amxd_trans_t trans;
+    amxc_ts_t* stored_ts = NULL;
+    amxc_ts_t updated_ts = {0};
+    amxd_status_t ret_status = amxd_status_unknown_error;
+
+    amxd_trans_init(&trans);
+
+    object = amxd_dm_findf(reboot_get_dm(), DM_REBOOT_ROOT_PATH);
+    when_null_trace(object, exit, ERROR, "Can't find Reboot.");
+
+    obj_template = amxd_object_get_child(object, "Reboot");
+    when_null_trace(obj_template, exit, ERROR, "Can't find Reboot.Reboot[]");
+
+    boot_count = amxd_object_get_instance_count(obj_template);
+    when_true_trace(boot_count == 0, exit, ERROR, " Reboot.Reboot[] is empty");
+
+    last_it = amxc_llist_get_last(&obj_template->instances);
+    when_null_trace(last_it, exit, ERROR, "Can't find Reboot.Reboot[] last entry");
+
+    amxd_object_t* obj = amxc_container_of(last_it, amxd_object_t, it);
+    when_null_trace(obj, exit, ERROR, "Can't find Reboot.Reboot[n] object");
+
+    stored_ts = amxc_var_get_amxc_ts_t(amxd_object_get_param_value(obj, DM_REBOOT_INSTANCE_TIMESTAMP_NAME));
+    when_null_trace(stored_ts, exit, ERROR, "Can't find Reboot.Reboot[n].Timestamp object");
+
+    updated_ts = subtract_offset(*stored_ts, offset);
+
+    amxc_ts_format(&updated_ts, updated_ts_str, 40);
+    amxc_ts_format(stored_ts, stored_ts_str, 40);
+
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, obj);
+    amxd_trans_set_value(amxc_ts_t, &trans, DM_REBOOT_INSTANCE_TIMESTAMP_NAME, &updated_ts);
+    ret_status = amxd_trans_apply(&trans, reboot_get_dm());
+    when_true_trace(ret_status != amxd_status_ok, exit, ERROR, "Failed to update Reboot.Reboot[n].Timestamp (trans apply)");
+
+    SAH_TRACEZ_INFO(ME, "Reboot.Reboot[n].Timestamp has been updqted from %s to %s", stored_ts_str, updated_ts_str);
+
+exit:
+    free(stored_ts);
+    amxd_trans_clean(&trans);
     return ret_status;
 }

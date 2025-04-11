@@ -1,0 +1,11 @@
+%define {
+        /**
+         * Event to indicate NTP server is synchronized.
+         */
+      object "Time" {
+        event "NTPServerSynchronized!";
+      }
+}
+
+%populate {
+}

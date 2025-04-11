@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -92,6 +92,7 @@
 static const char* odl_config = "../common/mock.odl";
 static const char* odl_nm = "../common/mock_deviceinfo.odl";
 static const char* odl_temp = "../common/mock_temperature.odl";
+static const char* odl_time = "../common/mock_time.odl";
 static const char* odl_defs = "../../odl/reboot-service_definition.odl";
 
 int test_setup(UNUSED void** state) {
@@ -101,6 +102,7 @@ int test_setup(UNUSED void** state) {
     amxut_dm_load_odl(odl_defs);
     amxut_dm_load_odl(odl_nm);
     amxut_dm_load_odl(odl_temp);
+    amxut_dm_load_odl(odl_time);
     assert_int_equal(_reboot_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
 
     amxut_bus_handle_events();
@@ -488,4 +490,68 @@ void test_reboot_overheat(UNUSED void** state) {
 
     /* 6. Ensure that rbt file is removed */
     assert_int_not_equal(access(rbt_filename, F_OK), 0);
+}
+
+static void subtract_offset(amxc_ts_t* ts, double offset) {
+    int64_t seconds = (int64_t) offset;
+    int32_t nanoseconds = (int32_t) ((offset - seconds) * 1e9);
+
+    ts->sec -= seconds;
+    ts->nsec -= nanoseconds;
+
+    if(ts->nsec < 0) {
+        ts->nsec += 1e9;
+        ts->sec--;
+    }
+}
+
+void test_reboot_ntp_synchronized(UNUSED void** state) {
+    /* Check the existence of reboot-reason file after overheating detection */
+    const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(amxut_bus_parser(), "rbt_reason_file"), NULL);
+    amxd_object_t* intf_obj = NULL;
+    amxd_object_t* time_obj = NULL;
+    amxc_var_t args;
+    amxc_llist_it_t* last_it = NULL;
+    amxd_object_t* object = NULL;
+    amxd_object_t* obj_template = NULL;
+    amxc_ts_t* stored_ts = NULL;
+    amxc_ts_t* updated_ts = {0};
+
+    intf_obj = amxd_dm_findf(amxut_bus_dm(), "Reboot");
+    assert_non_null(intf_obj);
+    time_obj = amxd_dm_findf(amxut_bus_dm(), "Time.");
+    assert_non_null(time_obj);
+
+    /* 1. No file at boot */
+    assert_int_not_equal(access(rbt_filename, F_OK), 0);
+
+    /* 2. Start reboot-service */
+    _AddNewEntry(intf_obj, NULL, NULL, NULL);
+
+    // 3. find and check that last entry
+    object = amxd_dm_findf(reboot_get_dm(), DM_REBOOT_ROOT_PATH);
+    obj_template = amxd_object_get_child(object, "Reboot");
+    last_it = amxc_llist_get_last(&obj_template->instances);
+    amxd_object_t* obj = amxc_container_of(last_it, amxd_object_t, it);
+    stored_ts = amxc_var_get_amxc_ts_t(amxd_object_get_param_value(obj, DM_REBOOT_INSTANCE_TIMESTAMP_NAME));
+
+    /* 4. Emit an ntp synchonization event on signal  and try catching it */
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(double, &args, "Offset", 30);
+    amxd_object_emit_signal(time_obj, "NTPServerSynchronized!", &args);
+    amxc_var_clean(&args);
+    amxut_bus_handle_events();
+
+    /* 5. Retrieved the updated last entry and checked that the offset has been applied */
+    updated_ts = amxc_var_get_amxc_ts_t(amxd_object_get_param_value(obj, DM_REBOOT_INSTANCE_TIMESTAMP_NAME));
+
+    /* Remove the offset from the previously stored ts. We should have the same value as the one just retrieved in the data model */
+    subtract_offset(stored_ts, 30);
+
+    assert_int_equal(updated_ts->sec, stored_ts->sec);
+    assert_int_equal(updated_ts->nsec, stored_ts->nsec);
+
+    free(stored_ts);
+    free(updated_ts);
 }

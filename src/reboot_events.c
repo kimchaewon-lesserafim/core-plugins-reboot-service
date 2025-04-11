@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2025 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -62,6 +62,7 @@
 
 #include "reboot.h"
 #include "reboot_temperature.h"
+#include "reboot_time.h"
 #include "reboot_wd.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -165,6 +166,7 @@ exit:
 }
 
 void add_newentry(amxd_object_t* object) {
+    amxc_ts_t now = {0};
     const cstring_t rbt_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rbt_reason_file"), NULL);
     const cstring_t rst_filename = GET_CHAR(amxo_parser_get_config(reboot_get_parser(), "rst_reason_file"), NULL);
     const cstring_t filename = rbt_filename;
@@ -197,13 +199,24 @@ void add_newentry(amxd_object_t* object) {
     reboot_info_handle_watchdog(reboot_info);
     reboot_info_overload_reason_on_cold_boot(object, reboot_info);
 
+    // Handle reboot timestamp
+    amxc_ts_now(&now);
+    reboot_info_set_timestamp(reboot_info, &now);
+
     // Update the data model according to the reboot info object, including the Reboot and Reboot.Reboot.{i} object list
-    if(reboot_dm_add_entry(reboot_info) != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add reboot instance(cause = %s / reason = %s)",
-                         reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
-    } else {
-        SAH_TRACEZ_INFO(ME, "Reboot instance(cause = %s / reason = %s) added",
-                        reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
+    when_failed_trace(reboot_dm_add_entry(reboot_info), exit, ERROR,
+                      "Failed to add reboot instance(cause = %s / reason = %s)",
+                      reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
+
+    SAH_TRACEZ_INFO(ME, "Reboot instance(cause = %s / reason = %s) added",
+                    reboot_info_get_cause(reboot_info), reboot_info_get_reason(reboot_info));
+
+    // the NTP isn't synchronized, let initialize the reboot time ntp that will update the timestamps of last entry added
+    if(!reboot_time_is_ntp_sync()) {
+        SAH_TRACEZ_INFO(ME, "NTP isn't sycnhronized yet, last added entry needs to be updated");
+        if(reboot_time_ntp_sync_register() != 0) {
+            SAH_TRACEZ_WARNING(ME, "Reboot fails to init NTP sync, last entry timestamp will be left as is");
+        }
     }
 
 exit:
