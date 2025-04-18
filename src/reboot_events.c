@@ -62,13 +62,70 @@
 
 #include "reboot.h"
 #include "reboot_temperature.h"
+#include "reboot_wd.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <amxc/amxc.h>
+#include <amxm/amxm.h>
 
+static inline const char* reboot_wd_reason_to_str(wd_reason_t reason) {
+    const char* ret = "Unknown";
+
+    switch(reason) {
+    case REBOOT_WD_REASON_OVERHEAT:
+        ret = "Overheated";
+        break;
+    case REBOOT_WD_REASON_FANFAULT:
+        ret = "Fan Fault";
+        break;
+    case REBOOT_WD_REASON_POWER:
+        ret = "Power fault";
+        break;
+    case REBOOT_WD_REASON_CARDRESET:
+        ret = "Card Reset";
+        break;
+    case REBOOT_WD_REASON_UNKNOWN:
+    case REBOOT_WD_REASON_NONE:
+        /* Use the default Unknown */
+        break;
+    }
+
+    return ret;
+}
+
+static void reboot_info_handle_watchdog(reboot_info_t* const reboot_info) {
+    const char* module = GET_CHAR(reboot_get_config(), "mod-name");
+    const char* device = GET_CHAR(reboot_get_config(), "mod-wd-device");
+    const char* reason = reboot_info_get_reason(reboot_info);
+    int32_t bootstatus = 0;
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    /* Only handle watchdog when we don't have another valid reason */
+    when_true(reason && (0 != strcmp(reason, REBOOT_REASON_UNKNOWN)), exit);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "device", device);
+    status = amxm_execute_function(module, module, "get-wd-status", &args, &ret);
+    when_failed_trace(status, exit, WARNING, "Failed to retrieve watchdog status");
+    bootstatus = amxc_var_dyncast(int32_t, &ret);
+
+    if(bootstatus != REBOOT_WD_REASON_NONE) {
+        reboot_info_set_cause(reboot_info, REBOOT_CAUSE_LOCAL_REBOOT);
+        reboot_info_setf_reason(reboot_info, REBOOT_REASON_HARDWARE_WATCHDOG,
+                                reboot_wd_reason_to_str(bootstatus));
+    }
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
 
 // when cold boot reason is always "Power lost"
 static void reboot_info_overload_reason_on_cold_boot(amxd_object_t* reboot_root_object, reboot_info_t* const reboot_info) {
@@ -137,6 +194,7 @@ void add_newentry(amxd_object_t* object) {
 
     // Fetch data model information and, based on that, fill or overwrite the reboot info object
     reboot_info_fill_is_firmware_update(object, reboot_info);
+    reboot_info_handle_watchdog(reboot_info);
     reboot_info_overload_reason_on_cold_boot(object, reboot_info);
 
     // Update the data model according to the reboot info object, including the Reboot and Reboot.Reboot.{i} object list

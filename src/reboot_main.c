@@ -62,6 +62,8 @@
 
 #include "reboot.h"
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+#include <amxm/amxm.h>
 
 static amxd_dm_t* reboot_dm = NULL;
 static amxo_parser_t* reboot_parser = NULL;
@@ -79,16 +81,40 @@ amxb_bus_ctx_t* reboot_get_ctx(void) {
     return reboot_ctx;
 }
 
+amxc_var_t* reboot_get_config(void) {
+    return reboot_parser ? &reboot_parser->config : NULL;
+}
+
 const cstring_t reboot_get_vendor_prefix(void) {
     amxc_var_t* setting = amxo_parser_get_config(reboot_get_parser(), "prefix_");
     const cstring_t prefix = amxc_var_constcast(cstring_t, setting);
     return (prefix != NULL) ? prefix : "";
 }
 
+static int reboot_load_modules(void) {
+    int retval = -1;
+    const char* mod_dir = GET_CHAR(reboot_get_config(), "mod-dir");
+    const char* mod_name = GET_CHAR(reboot_get_config(), "mod-name");
+    amxm_shared_object_t* so = NULL;
+    amxc_string_t mod_path;
+
+    amxc_string_init(&mod_path, 0);
+    when_null(mod_dir, exit);
+    amxc_string_setf(&mod_path, "%s/%s.so", mod_dir, mod_name);
+
+    SAH_TRACEZ_INFO(ME, "Loading module '%s' (file = %s)", mod_name, amxc_string_get(&mod_path, 0));
+    retval = amxm_so_open(&so, mod_name, amxc_string_get(&mod_path, 0));
+    when_failed_trace(retval, exit, ERROR, "Failed to load module '%s'", mod_name);
+
+exit:
+    amxc_string_clean(&mod_path);
+
+    return retval;
+}
+
 int _reboot_main(int reason,
                  amxd_dm_t* dm,
                  amxo_parser_t* parser) {
-
     switch(reason) {
     case 0:     // START
         SAH_TRACEZ_INFO(ME, "**************************************");
@@ -97,11 +123,13 @@ int _reboot_main(int reason,
         reboot_dm = dm;
         reboot_parser = parser;
         reboot_ctx = amxb_be_who_has(DM_REBOOT_ROOT_PATH);
+        reboot_load_modules();
         break;
     case 1:     // STOP
         reboot_dm = NULL;
         reboot_parser = NULL;
         reboot_ctx = NULL;
+        amxm_close_all();
         SAH_TRACEZ_INFO(ME, "**************************************");
         SAH_TRACEZ_INFO(ME, "*        reboot service stopped      *");
         SAH_TRACEZ_INFO(ME, "**************************************");

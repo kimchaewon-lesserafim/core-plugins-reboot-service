@@ -81,7 +81,7 @@ int reboot_file_parse(const cstring_t filename, reboot_info_t* const reboot_info
     when_failed_trace(amxj_reader_new(&reader), exit, ERROR, "Failed to create json file reader");
 
     fd = open(filename, O_RDONLY);
-    when_true_trace(fd == -1, exit, WARNING, "Failed open file: %s", strerror(errno));
+    when_true_trace(fd == -1, exit, WARNING, "Failed to open file: %s", strerror(errno));
 
     amxj_read(reader, fd);
     data = amxj_reader_result(reader);
