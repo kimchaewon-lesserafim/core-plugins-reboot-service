@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.1 - 2025-04-22(17:39:06 +0000)
+
+### Other
+
+- - Reboot.Reboot.{i}.TimeStamp should be updated if created before the NTP is synchronized
+
 ## Release v1.2.0 - 2025-03-25(14:07:17 +0000)
 
 ### New

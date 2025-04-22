@@ -1,3 +1,9 @@
+reboot-service (1.2.1) unstable; urgency=medium
+
+  * - Reboot.Reboot.{i}.TimeStamp should be updated if created before the NTP is synchronized
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 22 Apr 2025 17:39:07 +0000
+
 reboot-service (1.2.0) unstable; urgency=medium
 
   * [reboot-service] add a module so reboot service can handle watchdog reboot
