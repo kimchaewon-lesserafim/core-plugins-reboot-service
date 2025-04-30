@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.2 - 2025-04-30(14:54:03 +0000)
+
+### Other
+
+- [AppAmor][reboot-service] AppAmor profile should be created for reboot-service
+
 ## Release v1.2.1 - 2025-04-22(17:39:06 +0000)
 
 ### Other

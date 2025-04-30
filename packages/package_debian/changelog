@@ -1,3 +1,9 @@
+reboot-service (1.2.2) unstable; urgency=medium
+
+  * [AppAmor][reboot-service] AppAmor profile should be created for reboot-service
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 30 Apr 2025 14:54:04 +0000
+
 reboot-service (1.2.1) unstable; urgency=medium
 
   * - Reboot.Reboot.{i}.TimeStamp should be updated if created before the NTP is synchronized
