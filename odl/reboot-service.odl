@@ -1,5 +1,6 @@
 #include "global_variables.odl";
 #include "mod_sahtrace.odl";
+#include "mod_apparmor.odl";
 
 %config {
     name = "reboot-service";
