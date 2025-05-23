@@ -1,3 +1,9 @@
+reboot-service (1.2.3) unstable; urgency=medium
+
+  * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 23 May 2025 16:19:43 +0000
+
 reboot-service (1.2.2) unstable; urgency=medium
 
   * [AppAmor][reboot-service] AppAmor profile should be created for reboot-service
