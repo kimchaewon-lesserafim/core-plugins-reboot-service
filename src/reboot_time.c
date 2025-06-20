@@ -171,3 +171,24 @@ exit:
     amxc_var_clean(&response);
     return is_sync;
 }
+
+amxc_ts_t reboot_time_subtract_offset(const amxc_ts_t ts, double offset) {
+    amxc_ts_t result = ts;
+
+    int64_t seconds = (int64_t) offset;
+    int32_t nanoseconds = (int32_t) ((offset - seconds) * 1e9);
+
+    result.sec -= seconds;
+    result.nsec -= nanoseconds;
+
+    // Handle nsec underflow/overflow by borrowing or carrying 1 second
+    if(result.nsec < 0) {
+        result.nsec += 1e9; // Borrow 1 second in nanoseconds
+        result.sec--;       // Decrease seconds by 1
+    } else if(result.nsec >= 1e9) {
+        result.nsec -= 1e9; // Remove excess nanoseconds
+        result.sec++;       // Increase seconds by 1
+    }
+
+    return result;
+}

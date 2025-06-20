@@ -71,6 +71,8 @@ extern "C"
 bool reboot_time_is_ntp_sync(void);
 int reboot_time_ntp_sync_register(void);
 
+amxc_ts_t reboot_time_subtract_offset(const amxc_ts_t ts, double offset);
+
 #ifdef __cplusplus
 }
 #endif

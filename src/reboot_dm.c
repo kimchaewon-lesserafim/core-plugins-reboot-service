@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include "reboot.h"
+#include "reboot_time.h"
 #include "reboot_temperature.h"
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -201,23 +202,6 @@ exit:
     return ret_status;
 }
 
-static amxc_ts_t subtract_offset(const amxc_ts_t ts, double offset) {
-    amxc_ts_t result = ts;
-
-    int64_t seconds = (int64_t) offset;
-    int32_t nanoseconds = (int32_t) ((offset - seconds) * 1e9);
-
-    result.sec -= seconds;
-    result.nsec -= nanoseconds;
-
-    if(result.nsec < 0) {
-        result.nsec += 1e9;
-        result.sec--;
-    }
-
-    return result;
-}
-
 amxd_status_t reboot_dm_update_last_entry_timestamp(double offset) {
     char updated_ts_str[40];
     char stored_ts_str[40];
@@ -250,7 +234,7 @@ amxd_status_t reboot_dm_update_last_entry_timestamp(double offset) {
     stored_ts = amxc_var_get_amxc_ts_t(amxd_object_get_param_value(obj, DM_REBOOT_INSTANCE_TIMESTAMP_NAME));
     when_null_trace(stored_ts, exit, ERROR, "Can't find Reboot.Reboot[n].Timestamp object");
 
-    updated_ts = subtract_offset(*stored_ts, offset);
+    updated_ts = reboot_time_subtract_offset(*stored_ts, offset);
 
     amxc_ts_format(&updated_ts, updated_ts_str, 40);
     amxc_ts_format(stored_ts, stored_ts_str, 40);
@@ -261,7 +245,7 @@ amxd_status_t reboot_dm_update_last_entry_timestamp(double offset) {
     ret_status = amxd_trans_apply(&trans, reboot_get_dm());
     when_true_trace(ret_status != amxd_status_ok, exit, ERROR, "Failed to update Reboot.Reboot[n].Timestamp (trans apply)");
 
-    SAH_TRACEZ_INFO(ME, "Reboot.Reboot[n].Timestamp has been updqted from %s to %s", stored_ts_str, updated_ts_str);
+    SAH_TRACEZ_INFO(ME, "Reboot.Reboot[n].Timestamp has been updated from %s to %s", stored_ts_str, updated_ts_str);
 
 exit:
     free(stored_ts);
