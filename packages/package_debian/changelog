@@ -1,3 +1,9 @@
+reboot-service (1.3.0) unstable; urgency=medium
+
+  * - [reboot-service] Cannot start the reboot plugin because of duplicate instances
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 23 Jun 2025 11:16:57 +0000
+
 reboot-service (1.2.3) unstable; urgency=medium
 
   * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies

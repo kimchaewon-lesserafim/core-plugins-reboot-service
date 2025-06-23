@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.0 - 2025-06-23(11:16:57 +0000)
+
+### Other
+
+- - [reboot-service] Cannot start the reboot plugin because of duplicate instances
+
 ## Release v1.2.3 - 2025-05-23(16:19:42 +0000)
 
 ### Other
